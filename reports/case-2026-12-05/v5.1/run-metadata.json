@@ -1,0 +1,14 @@
+{
+  "inputs": {
+    "city": "Zhuhai 珠海 and Macau 澳門",
+    "start_date": "2026-12-05",
+    "end_date": "2026-12-11",
+    "interests": "Must attend AIE 全球智能制造与电子产品博览会 and 澳門國際光影節 (光影節); one week across both cities, AI and technology, culture, local food."
+  },
+  "workflow_sha256": "a93c184d1dd3fc207409c6d18ab9ea7b1d75489f238e4c7137e00f52040709c5",
+  "engine": "actual pinned Graphon engine",
+  "live_http": true,
+  "model_transport": "current assistant via file bridge; NOT gpt-4o-mini",
+  "code_executor": "local subprocess, not Linux Dify sandbox",
+  "dify_server": false
+}

@@ -1,0 +1,34 @@
+{
+  "candidates": 3,
+  "scheduled": 3,
+  "events": 1,
+  "stops_by_day": {
+    "2026-12-05": 1,
+    "2026-12-06": 1,
+    "2026-12-07": 0,
+    "2026-12-08": 1,
+    "2026-12-09": 0,
+    "2026-12-10": 0,
+    "2026-12-11": 0
+  },
+  "days_covered": 3,
+  "event_days": 1,
+  "matched_image_urls": 2,
+  "description_count": 3,
+  "source_domains": 3,
+  "rejected": [],
+  "unscheduled_candidate_ids": [],
+  "warnings": [],
+  "image_accessibility": "not checked",
+  "image_identity": "name checked against search description; pixels not verified",
+  "date_interpretation": "explicit ISO, Chinese full dates, or supported full English month dates independently parsed; ambiguous dates rejected",
+  "description_type": "exact source excerpts; truth of the web source not independently verified",
+  "opening_hours_verified": 0,
+  "target_stops": 21,
+  "visual_target_met": false,
+  "complete": false,
+  "search_diagnostics": {
+    "sources": 16,
+    "errors": []
+  }
+}

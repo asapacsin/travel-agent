@@ -1,0 +1,11 @@
+{
+  "tests": 36,
+  "failures": 0,
+  "errors": 0,
+  "successful": true,
+  "engine": "graphon",
+  "commit": "4fa22141774dff80e90e4dfa98ea3e6fbf0421bb",
+  "dify_reference": "1.19.0",
+  "external_services": "deterministic adapters; no live LLM or plugin daemon",
+  "code_executor": "fresh local Python subprocess; not Linux dify-sandbox"
+}

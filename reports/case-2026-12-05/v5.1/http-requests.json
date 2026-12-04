@@ -1,0 +1,32 @@
+[
+  {
+    "query": "Zhuhai 珠海 and Macau 澳門 official tourism events calendar 2026-12-05 to 2026-12-11 exhibitions festivals",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai 珠海 and Macau 澳門 cultural bureau events exhibitions 2026-12-05 to 2026-12-11 venues opening hours",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai 珠海 and Macau 澳門 Must attend AIE 全球智能制造与电子产品博览会 and 澳門國際光影節 (光影節); one week across both cities, AI and technology, culture, local food. events attractions 2026-12-05 to 2026-12-11 official organiser opening hours",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Lovers Road Lovers Road Zhuhai 珠海 and Macau 澳門 official photos",
+    "include_images": true,
+    "status": 200
+  },
+  {
+    "query": "A-Ma Temple A-Ma Temple Zhuhai 珠海 and Macau 澳門 official photos",
+    "include_images": true,
+    "status": 200
+  },
+  {
+    "query": "Global Artificial Intelligence Manufacturing and Electronics Expo Cotai Expo, The Venetian Macao, Macau Zhuhai 珠海 and Macau 澳門 official photos",
+    "include_images": true,
+    "status": 200
+  }
+]

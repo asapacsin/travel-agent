@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+credentials.json
+vendor/
+reports/live-raw/
+.setup-tmp/
+.runtime/

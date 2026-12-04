@@ -1,0 +1,52 @@
+{
+  "candidates": [
+    {
+      "source_id": "S11",
+      "name": "Global Artificial Intelligence Manufacturing and Electronics Expo",
+      "venue": "Cotai Expo, The Venetian Macao, Macau",
+      "kind": "event",
+      "evidence": "## Exhibition Information\n\n| Item | Details |\n---|\n| Exhibition Name | Global Artificial Intelligence Manufacturing and Electronics Expo |\n| Abbreviation | AIE 2026 |\n| Dates | December 3–5, 2026 |\n| Zhuhai Venue | Zhuhai International Convention & Exhibition Center, Zhuhai, China |\n| Macau Venue | Cotai Expo, The Venetian Macao, Macau |\n| Organizer | Guangdong Chaoyu Exhibition Co., Ltd. |\n| Industry | Artificial Intelligence, Electronics, Smart Manufacturing and Industrial Technology |\n| Official Website | www.aie-expo.com |\n| Registration | AIE Vi",
+      "start": "2026-12-03",
+      "end": "2026-12-05",
+      "date_evidence": "## Exhibition Information\n\n| Item | Details |\n---|\n| Exhibition Name | Global Artificial Intelligence Manufacturing and Electronics Expo |\n| Abbreviation | AIE 2026 |\n| Dates | December 3–5, 2026 |\n| Zhuhai Venue | Zhuhai International Convention & Exhibition Center, Zhuhai, China |\n| Macau Venue | Cotai Expo, The Venetian Macao, Macau |\n| Organizer | Guangdong Chaoyu Exhibition Co., Ltd. |\n| Industry | Artificial Intelligence, Electronics, Smart Manufacturing and Industrial Technology |\n| Official Website | www.aie-expo.com |\n| Registration | AIE Vi",
+      "visit_date": "2026-12-05",
+      "visit_time": "10:00",
+      "duration_minutes": 180,
+      "opening_time": "",
+      "closing_time": "",
+      "time_evidence": ""
+    },
+    {
+      "source_id": "S6",
+      "name": "A-Ma Temple",
+      "venue": "A-Ma Temple",
+      "kind": "attraction",
+      "evidence": "The A-Ma Temple complex, built in 1488 and now a UNESCO World Heritage Site, serves as the spiritual heart of Macau's Chinese population, and this festival is the most sacred day on the Macanese-Chinese calendar — a reminder that beneath the casino neon, the city's soul is ancient.",
+      "start": "",
+      "end": "",
+      "date_evidence": "",
+      "visit_date": "2026-12-06",
+      "visit_time": "10:00",
+      "duration_minutes": 90,
+      "opening_time": "",
+      "closing_time": "",
+      "time_evidence": ""
+    },
+    {
+      "source_id": "S1",
+      "name": "Lovers Road",
+      "venue": "Lovers Road",
+      "kind": "attraction",
+      "evidence": "Lovers Road. International motorsport roars through the Zhuhai International Circuit. [...] ### 🍽️Wanzai Seafood Festival",
+      "start": "",
+      "end": "",
+      "date_evidence": "",
+      "visit_date": "2026-12-08",
+      "visit_time": "10:00",
+      "duration_minutes": 90,
+      "opening_time": "",
+      "closing_time": "",
+      "time_evidence": ""
+    }
+  ]
+}

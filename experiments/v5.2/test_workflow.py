@@ -1,0 +1,255 @@
+"""Regression and real-engine integration checks. Run with python test_workflow.py."""
+import copy
+import hashlib
+import json
+import logging
+from pathlib import Path
+import unittest
+import zipfile
+import yaml
+from build import build
+from simulate import run, code, fixture, ROOT, DEFAULT_INPUT, LocalExecutionError
+
+logging.getLogger('graphon').setLevel(logging.CRITICAL)
+APP = build()
+BASE = yaml.safe_load((ROOT/'workflow/base.yaml').read_text(encoding='utf-8'))
+
+
+def plan_for(app, rows=None, sources=None, context=None, **kw):
+    f = fixture()
+    sources = sources or [dict(id=f'S{i+1}', url=r['url'],title=r['title'],text=r['content']) for i,r in enumerate(f['search_body']['results'])]
+    ctx = dict(city='Macau',start='2026-12-05',end='2026-12-06',interests='AI')
+    ctx.update(context or {})
+    data = code(app, 'plan', text=json.dumps({'candidates':rows if rows is not None else f['candidates']}),
+                sources=json.dumps(sources), context=json.dumps(ctx), **kw)
+    return json.loads(data['plan'])
+
+
+class WorkflowChecks(unittest.TestCase):
+    def test_package_integrity_and_no_secret(self):
+        with zipfile.ZipFile(ROOT/'dist/trip-planner-v5.1.ifpkg') as z:
+            manifest = yaml.safe_load(z.read('manifest.yaml'))
+            app = z.read('app.yaml')
+            self.assertEqual(set(z.namelist()), {'manifest.yaml','app.yaml'})
+            self.assertEqual(manifest['format_version'],2)
+            self.assertEqual(manifest['apps'][0]['size'],len(app))
+            self.assertEqual(manifest['apps'][0]['sha256'],hashlib.sha256(app).hexdigest())
+            self.assertNotIn(b'tvly-',app)
+            self.assertTrue(all(v['value']=='' for v in yaml.safe_load(app)['workflow']['environment_variables']))
+
+    def test_real_engine_happy_path(self):
+        output, trace = run(APP,fixture())
+        r = json.loads(output['quality_report'])
+        self.assertEqual(r['scheduled'],6)
+        self.assertEqual(r['matched_image_urls'],3)
+        self.assertTrue(r['visual_target_met'])
+        self.assertTrue(r['complete'])
+        completed = {e['node_id'] for e in trace if e['event']=='NodeRunSucceededEvent'}
+        self.assertEqual(len(completed),15)
+        (ROOT/'reports/engine-happy-path.json').write_text(json.dumps(trace,indent=2),encoding='utf-8')
+
+    def test_one_day_target_scales(self):
+        out,_ = run(APP,fixture(1),dict(DEFAULT_INPUT,end_date='2026-12-05'))
+        r = json.loads(out['quality_report'])
+        self.assertEqual(r['scheduled'],3)
+        self.assertTrue(r['visual_target_met'])
+
+    def test_recorded_live_search_excerpts(self):
+        snapshot=json.loads((ROOT/'fixtures/recorded-search-excerpts.json').read_text(encoding='utf-8'))
+        out,_=run(APP,snapshot)
+        r=json.loads(out['quality_report'])
+        self.assertEqual(r['scheduled'],2)
+        self.assertFalse(r['complete'])
+        self.assertEqual(r['matched_image_urls'],0)
+        (ROOT/'reports/recorded-evidence-itinerary.txt').write_text(
+            'RECORDED SEARCH REPLAY. Model extraction is a manually supplied fixture; source truth and current availability are not verified.\n\n'+out['text'],encoding='utf-8')
+
+    def test_http_quota_failure_returns_honest_empty_itinerary(self):
+        out,_ = run(APP,dict(fixture(),http_failure=True))
+        r=json.loads(out['quality_report'])
+        self.assertEqual(r['scheduled'],0)
+        self.assertFalse(r['complete'])
+        self.assertTrue(r['warnings'])
+
+    def test_timeout_returns_honest_empty_itinerary(self):
+        out,_ = run(APP,dict(fixture(),timeout=True))
+        self.assertEqual(json.loads(out['quality_report'])['scheduled'],0)
+
+    def test_image_api_failure_keeps_text_itinerary(self):
+        out,_ = run(APP,dict(fixture(),image_failure=True))
+        r = json.loads(out['quality_report'])
+        self.assertEqual(r['scheduled'],6)
+        self.assertEqual(r['matched_image_urls'],0)
+        self.assertFalse(r['visual_target_met'])
+        self.assertTrue(r['warnings'])
+
+    def test_model_unavailable_has_recovery_path(self):
+        out,_=run(APP,dict(fixture(),model_failure=True))
+        r=json.loads(out['quality_report'])
+        self.assertEqual(r['scheduled'],0)
+        self.assertFalse(r['complete'])
+        self.assertTrue(r['warnings'])
+
+    def test_malformed_model_json(self):
+        out,_=run(APP,dict(fixture(),model_text='not JSON'))
+        self.assertEqual(json.loads(out['quality_report'])['scheduled'],0)
+
+    def test_malformed_image_json(self):
+        out,_=run(APP,dict(fixture(),match_text='not JSON'))
+        self.assertEqual(json.loads(out['quality_report'])['matched_image_urls'],0)
+
+    def test_wrong_type_match_ids_cannot_crash_renderer(self):
+        out,_=run(APP,dict(fixture(),match_text=json.dumps({'matches':[None,dict(candidate_id=[],image_id=[])]})))
+        self.assertEqual(json.loads(out['quality_report'])['matched_image_urls'],0)
+
+    def test_cross_candidate_images_rejected(self):
+        out,_=run(APP,dict(fixture(),match_text=json.dumps({'matches':[dict(candidate_id='C4',image_id='I1',label='event photo')]})))
+        self.assertEqual(json.loads(out['quality_report'])['matched_image_urls'],0)
+
+    def test_generic_city_photo_rejected(self):
+        out,_=run(APP,dict(fixture(),image_body={'images':[dict(url='https://images.example/city.jpg',description='Macau skyline')]}))
+        self.assertEqual(json.loads(out['quality_report'])['matched_image_urls'],0)
+
+    def test_bad_image_rows(self):
+        out,_=run(APP,dict(fixture(),image_body={'images':[None,42,{'url':'javascript:alert(1)','description':'x'},{'url':'https://images.example/x','description':None}]}))
+        self.assertEqual(json.loads(out['quality_report'])['matched_image_urls'],0)
+
+    def test_empty_search_results(self):
+        out,_=run(APP,dict(fixture(),search_bodies=[{'results':[]}]))
+        self.assertEqual(json.loads(out['quality_report'])['scheduled'],0)
+
+    def test_invalid_candidate_rows_ignored(self):
+        p=plan_for(APP,[None,3,'bad',{'source_id':'missing'}])
+        self.assertEqual(p['candidates'],[])
+        self.assertEqual(len(p['rejected']),4)
+
+    def test_unrelated_evidence_reproduced_and_fixed(self):
+        row=dict(fixture()['candidates'][0],name='Invented Concert',venue='Invented Hall')
+        self.assertEqual(len(plan_for(BASE,[row])['candidates']),1)
+        self.assertEqual(len(plan_for(APP,[row])['candidates']),0)
+
+    def test_wrong_date_interpretation_reproduced_and_fixed(self):
+        f=fixture(); row=dict(f['candidates'][0],start='2026-12-06',end='2026-12-06',visit_date='2026-12-06')
+        self.assertEqual(len(plan_for(BASE,[row])['candidates']),1)
+        self.assertEqual(len(plan_for(APP,[row])['candidates']),0)
+
+    def test_missing_year_rejected(self):
+        f=fixture(); row=f['candidates'][0]
+        row['date_evidence']=row['name']+' runs on December 5.'
+        src=[dict(id='S1',url='https://fixture.example/1',title=row['name'],text=row['evidence']+' '+row['date_evidence'])]
+        self.assertEqual(len(plan_for(APP,[row],src)['candidates']),0)
+
+    def test_recurring_dates_not_bridged(self):
+        row=fixture()['candidates'][0]
+        row.update(start='2026-12-05',end='2026-12-07',date_evidence=row['name']+' runs on 2026-12-05 and 2026-12-07.')
+        src=[dict(id='S1',url='https://fixture.example/1',title=row['name'],text=row['evidence']+' '+row['date_evidence'])]
+        self.assertEqual(len(plan_for(APP,[row],src)['candidates']),0)
+
+    def test_supported_english_range(self):
+        row=fixture()['candidates'][0]
+        row.update(start='2026-12-05',end='2026-12-06',date_evidence=row['name']+' runs December 5-6, 2026.')
+        src=[dict(id='S1',url='https://fixture.example/1',title=row['name'],text=row['evidence']+' '+row['date_evidence'])]
+        self.assertEqual(len(plan_for(APP,[row],src)['candidates']),1)
+
+    def test_supported_chinese_full_date(self):
+        row=fixture()['candidates'][0]
+        row['date_evidence']=row['name']+' 日期：2026年12月5日。'
+        src=[dict(id='S1',url='https://fixture.example/1',title=row['name'],text=row['evidence']+' '+row['date_evidence'])]
+        self.assertEqual(len(plan_for(APP,[row],src)['candidates']),1)
+
+    def test_outside_trip_rejected(self):
+        row=fixture()['candidates'][0]
+        row.update(start='2026-12-10',end='2026-12-10',date_evidence=row['name']+' runs on 2026-12-10.')
+        src=[dict(id='S1',url='https://fixture.example/1',title=row['name'],text=row['evidence']+' '+row['date_evidence'])]
+        self.assertEqual(len(plan_for(APP,[row],src)['candidates']),0)
+
+    def test_collisions_reproduced_and_fixed(self):
+        rows=fixture(1)['candidates']
+        for r in rows:r['visit_time']='12:00'
+        self.assertEqual(len(plan_for(BASE,rows)['scheduled']),1)
+        p=plan_for(APP,rows)
+        self.assertEqual(len(p['scheduled']),3)
+        times=sorted((int(c['visit_time'][:2])*60+int(c['visit_time'][3:]),c['duration_minutes']) for c in p['scheduled'])
+        self.assertTrue(all(times[i+1][0] >= times[i][0]+times[i][1]+30 for i in range(len(times)-1)))
+
+    def test_permanent_attractions_fill_days_without_fake_events(self):
+        rows=fixture()['candidates']
+        for r in rows:r.update(kind='attraction',visit_date='2026-12-05')
+        p=plan_for(APP,rows)
+        self.assertEqual(len(p['scheduled']),6)
+        self.assertEqual(sum(c['kind']=='event' for c in p['scheduled']),0)
+        self.assertEqual({d:sum(c['visit_date']==d for c in p['scheduled']) for d in p['days']},{'2026-12-05':3,'2026-12-06':3})
+
+    def test_opening_hours_enforced(self):
+        row=fixture()['candidates'][0]
+        row.update(opening_time='14:00',closing_time='16:00',time_evidence=row['name']+' opens 14:00-16:00.',visit_time='09:00')
+        src=[dict(id='S1',url='https://fixture.example/1',title=row['name'],text=row['evidence']+' '+row['date_evidence']+' '+row['time_evidence'])]
+        p=plan_for(APP,[row],src)
+        self.assertEqual(p['scheduled'][0]['visit_time'],'14:00')
+        self.assertTrue(p['scheduled'][0]['hours_verified'])
+
+    def test_unproven_opening_window_rejected(self):
+        row=dict(fixture()['candidates'][0],opening_time='14:00',closing_time='16:00',time_evidence='made up')
+        self.assertEqual(plan_for(APP,[row])['candidates'],[])
+
+    def test_duplicate_candidates(self):
+        row=fixture()['candidates'][0]
+        self.assertEqual(len(plan_for(APP,[row,row])['candidates']),1)
+
+    def test_description_is_evidence_not_model_invention(self):
+        row=dict(fixture()['candidates'][0],description='Fabricated celebrity performance')
+        p=plan_for(APP,[row])
+        self.assertEqual(p['candidates'][0]['description'],row['evidence'])
+
+    def test_retrieval_string_budget_reproduced_and_fixed(self):
+        bodies=[json.dumps({'results':[dict(url=f'https://fixture.example/{i}/{j}',title='x',content='\\'*10000) for j in range(6)]}) for i in range(3)]
+        kwargs=dict(zip(('body_1','body_2','body_3'),bodies))
+        self.assertGreater(len(code(BASE,'normalize',**kwargs)['sources']),80000)
+        self.assertLessEqual(len(code(APP,'normalize',**kwargs)['sources']),65000)
+
+    def test_malformed_search_rows(self):
+        data=json.dumps({'results':[None,3,dict(url='javascript:alert(1)',content='bad'),dict(url='https://fixture.example',content=None)]})
+        result=code(APP,'normalize',body_1=data,body_2='[]',body_3='bad')
+        self.assertEqual(json.loads(result['sources']),[])
+
+    def test_oversized_url_does_not_hang_normalization(self):
+        data=json.dumps({'results':[dict(url='https://fixture.example/'+'x'*70000,content='test evidence')]})
+        result=code(APP,'normalize',body_1=data,body_2='{}',body_3='{}')
+        self.assertEqual(json.loads(result['sources']),[])
+
+    def test_render_escapes_web_markdown(self):
+        rows=fixture(1)['candidates']
+        rows[0]['evidence'] += ' <script>alert(1)</script> [click](javascript:alert(1))'
+        sources=[dict(id=f'S{i+1}',url=f'https://fixture.example/{i}',title=r['name'],text=r['evidence']+' '+r['date_evidence']) for i,r in enumerate(rows)]
+        p=plan_for(APP,rows,sources)
+        out=code(APP,'render',plan=json.dumps(p),images='[]',text='{"matches":[]}')
+        self.assertNotIn('<script>',out['itinerary'])
+        self.assertNotIn('[click](javascript:',out['itinerary'])
+
+    def test_input_validation(self):
+        for change in (dict(city=''),dict(start_date='20261205'),dict(end_date='2026-12-04'),dict(end_date='2026-12-12'),dict(start_date='2026-02-30')):
+            with self.subTest(change=change), self.assertRaises(LocalExecutionError):
+                code(APP,'prepare',**dict(DEFAULT_INPUT,**change))
+
+    def test_cross_month_query_has_full_dates(self):
+        result=code(APP,'prepare',city='Macau',start_date='2026-12-30',end_date='2027-01-03',interests='art')
+        for i in range(1,4):
+            self.assertIn('2027-01-03',json.loads(result[f'body_{i}'])['query'])
+
+    def test_seven_day_coverage_requires_twenty_one(self):
+        out,_=run(APP,fixture(),dict(DEFAULT_INPUT,end_date='2026-12-11'))
+        r=json.loads(out['quality_report'])
+        self.assertEqual(r['target_stops'],21)
+        self.assertFalse(r['complete'])
+        self.assertFalse(r['visual_target_met'])
+
+
+if __name__=='__main__':
+    (ROOT/'reports').mkdir(exist_ok=True)
+    suite=unittest.defaultTestLoader.loadTestsFromTestCase(WorkflowChecks)
+    result=unittest.TextTestRunner(verbosity=2).run(suite)
+    summary=dict(tests=result.testsRun,failures=len(result.failures),errors=len(result.errors),successful=result.wasSuccessful(),
+        engine='graphon',commit='4fa22141774dff80e90e4dfa98ea3e6fbf0421bb',dify_reference='1.19.0',
+        external_services='deterministic adapters; no live LLM or plugin daemon',code_executor='fresh local Python subprocess; not Linux dify-sandbox')
+    (ROOT/'reports/test-results.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
+    raise SystemExit(0 if result.wasSuccessful() else 1)

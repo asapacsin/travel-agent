@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+credentials.json
+vendor/
+reports/live-raw/
+.setup-tmp/
+.runtime/
+
+# Private case execution caches and secret-bearing source exports
+*.request.json
+http-*.response.json
+**/private-cache/
+**/sources.json
+*original*.ifpkg

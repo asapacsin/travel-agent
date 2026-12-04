@@ -1,0 +1,22 @@
+{
+  "search_statuses": [
+    200,
+    200,
+    200
+  ],
+  "usable_sources": 18,
+  "source_characters": 51467,
+  "raw_page_content_requested": true,
+  "diagnostics": {
+    "sources": 18,
+    "errors": []
+  },
+  "image_search_status": 200,
+  "image_urls": 5,
+  "described_images": 3,
+  "openai_credential_available": false,
+  "live_llm_tested": false,
+  "dify_server_tested": false,
+  "credential_in_export": false,
+  "fixture_itinerary_is_live": false
+}

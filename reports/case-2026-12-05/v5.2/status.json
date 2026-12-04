@@ -1,0 +1,15 @@
+{
+  "status": "INTERRUPTED_AT_MODEL_EXTRACTION",
+  "reason": "User requested saving current progress and specification, then pushing main",
+  "inputs": "input.json",
+  "live_text_searches": 7,
+  "successful_http_statuses": 7,
+  "normalized_sources": 40,
+  "extraction_response_provided": false,
+  "scheduled_result_available": false,
+  "final_itinerary_available": false,
+  "native_dify_run": false,
+  "configured_openai_provider_tested": false,
+  "semantic_acceptance": "NOT_RUN",
+  "workflow_sha256": "39d5bdfc80ae06165fc0395acc34f96000f9c14aa384ce909e43ec2c098bef28"
+}

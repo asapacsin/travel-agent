@@ -1,0 +1,37 @@
+[
+  {
+    "query": "AIE 2026 官方 official dates venue opening hours 2026-12-05 to 2026-12-11",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "澳門國際光影節 2026 官方 official dates venue opening hours 2026-12-05 to 2026-12-11",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai 珠海 official tourism visitor attractions historic landmarks museums cultural walking route",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai 珠海 official tourism parks waterfront heritage villages visitor guide opening hours",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Macau 澳門 official tourism visitor attractions historic landmarks museums cultural walking route",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Macau 澳門 official tourism parks waterfront heritage villages visitor guide opening hours",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai 珠海, Macau 澳門 cultural exhibitions local food attractions official calendar 2026-12-05 to 2026-12-11",
+    "include_images": false,
+    "status": 200
+  }
+]
