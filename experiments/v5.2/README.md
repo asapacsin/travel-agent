@@ -12,9 +12,9 @@ needs a native Dify run. The standard export without the `-word` suffix returns 
 
 **Status: implementation passes SPEC L1 and a live L2 benchmark replay. NOT release-ready:** native Dify import (L3) and three unattended live runs with the configured model (L4) have not been run. Read the repository-root `SPEC.md` and `PROGRESS.md`.
 
-## What the workflow does (26 nodes)
+## What the workflow does (28 nodes; 29 in the Word export)
 
-1. **Prepare.** Takes destinations, dates, interests and required events. It can also resolve a natural-language `request` (for example "this Saturday … one week") against an explicit `client_date`. It sends 10 searches: two for each required event (identity/dates/venue, then programme/hours/registration), four for attractions (two per city), one for events/food, and one for traffic/border/marathon advisories.
+1. **Prepare.** Takes destinations, dates, interests and required events. It can also resolve a natural-language `request` (for example "this Saturday … one week") against an explicit `client_date`. It sends 12 searches, all built from the trip's own cities, dates and interests: two for each required event (identity/dates/venue, then programme/hours/registration), attraction searches per city, dated event searches, and one traffic/border/marathon advisory search. No two searches are identical.
 2. **Normalize.** Keeps the most relevant passages instead of a fixed page prefix. It scores passages by required-event alias, city, date, time and closure hints, so facts near the end of a page survive. Output goes into two strings, each ≤65,000 characters (Dify's code-output limit). Original and retained characters are recorded for every source.
 3. **Extract (LLM).** Returns candidates with exact excerpts, including closure, admission and evening-hours fields.
 4. **Plan.** This step independently checks the extracted candidates:
@@ -38,7 +38,7 @@ needs a native Dify run. The standard export without the `-word` suffix returns 
 .\setup.ps1
 ```
 
-This runs 56 checks on the pinned Graphon engine: 36 legacy checks plus 20 spec regression cases. A live L2 replay of the benchmark (live search, bridge model) completed 20/20 with both required events; see `reports/case-2026-12-05/v5.2-live/`. The seven-day Zhuhai/Macau benchmark runs end to end on fixture sources with a deterministic model. The resulting guide is in `reports/benchmark-simulated-itinerary.md`. It shows the workflow's rules work; it is **not** live evidence.
+This runs 62 checks on the pinned Graphon engine. A live L2 replay of the benchmark (live search, bridge model) completed 20/20 with both required events; see `reports/case-2026-12-05/v5.2-live/`. The seven-day Zhuhai/Macau benchmark runs end to end on fixture sources with a deterministic model. The resulting guide is in `reports/benchmark-simulated-itinerary.md`. It shows the workflow's rules work; it is **not** live evidence.
 
 ## Still not verified
 

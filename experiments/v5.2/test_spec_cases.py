@@ -309,6 +309,14 @@ class SpecRegressionChecks(unittest.TestCase):
         self.assertEqual(len(p['advisories']), 1)
         self.assertIn('2026-12-06', p['advisories'][0]['excerpt'])
 
+    def test_searches_are_trip_specific_and_distinct(self):
+        for kw in (dict(city='Tokyo', start_date='2026-12-30', end_date='2027-01-03', interests='art'),
+                   dict(WEEK)):
+            q = json.loads(code(APP, 'prepare', **kw)['context'])['queries']
+            self.assertEqual(len(q), len(set(q)))
+            if kw['city'] == 'Tokyo':
+                self.assertFalse([x for x in q if any(w in x for w in ('Macau', 'Macao', 'Zhuhai', 'mlm.com.mo'))])
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
