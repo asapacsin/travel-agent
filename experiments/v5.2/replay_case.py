@@ -8,6 +8,8 @@ from simulate import run
 R = Path(sys.argv[1] if len(sys.argv) > 1 else '../../reports/case-2026-12-05/replay')
 sc = dict(search_by_role=json.loads((R/'search.json').read_text(encoding='utf-8')),
           candidates=json.loads((R/'candidates.json').read_text(encoding='utf-8')), image_body={'images': []})
+if (R/'topup.json').exists():
+    sc['topup_candidates'] = json.loads((R/'topup.json').read_text(encoding='utf-8'))
 inputs = dict(city='Zhuhai, Macau', start_date='2026-12-05', end_date='2026-12-11',
               interests='AI and technology, culture, local food', must_visits='AIE; 澳門國際光影節',
               client_date='2026-12-04', client_time='09:00')

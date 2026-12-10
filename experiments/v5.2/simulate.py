@@ -73,7 +73,8 @@ class ModelAdapter:
         if self.scenario.get('model_failure'):
             raise ValueError('Simulated model unavailable')
         if extraction:
-            rows = copy.deepcopy(self.scenario.get('candidates', []))
+            topup = 'Already proposed' in content
+            rows = copy.deepcopy(self.scenario.get('topup_candidates' if topup else 'candidates', []))
             if any(isinstance(r, dict) and '_url' in r for r in rows):
                 # Parallel searches finish in any order, so fixtures cite sources by URL; resolve to this run's IDs.
                 ids = {}
@@ -84,7 +85,7 @@ class ModelAdapter:
                 for r in rows:
                     if isinstance(r, dict) and '_url' in r:
                         r['source_id'] = ids.get(r.pop('_url'), 'missing')
-            answer = self.scenario.get('model_text', json.dumps({'candidates': rows}, ensure_ascii=False))
+            answer = json.dumps({'candidates': rows}, ensure_ascii=False) if topup else self.scenario.get('model_text', json.dumps({'candidates': rows}, ensure_ascii=False))
         else:
             user = str(prompt_messages[-1].content)
             plan_text, image_text = user.split('Images:',1)

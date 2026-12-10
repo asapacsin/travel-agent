@@ -10,6 +10,7 @@ RECORDED SEARCH REPLAY. Model extraction is a manually supplied fixture; source 
 Suggested times allow 30 minutes of local transport between stops plus lunch (12:00–13:00) and dinner (18:00–19:00) breaks. These are planning estimates, not live routes. Descriptions are source excerpts; photos are reference images whose URLs were checked to return image content, but whose pixels were not inspected.
 
 **Notices:**
+- Search 4 \(events\) failed or returned an invalid response; check API key, quota, and connectivity.
 - Days below the stop target \(insufficient accepted evidence or capacity\): 2026-12-05 \(2/3\), 2026-12-06 \(0/3\)
 - Image target not met: 0 accessible, candidate-specific reference image\(s\) of 3.
 

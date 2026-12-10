@@ -141,3 +141,10 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Local replay (`experiments/v5.2/replay_case.py`, data in `reports/case-2026-12-05/replay/`; search content from the assistant's own web search, model answer supplied by the assistant): both required events are scheduled, 18 of 20 stops, 11 with verified hours, no rejections. The replay has no image data, so the visual target isn't met.
 - Tests: `test_workflow.py` 64/64 OK, `test_spec_cases.py` 26/26 OK.
 - Not yet done: push these fixes to the Dify app, then one real `gpt-4o-mini` run, with the user's go-ahead before any Tavily use.
+
+## 2026-12-10 — fixes from the captured Dify run (no new Tavily searches)
+- Re-ran single nodes on the run's real sources and gpt-4o-mini output (Dify node-run API; the node runs used no Tavily searches).
+- Fixes: fallback to a real source sentence when the model's quote is a summary; repair "Various Locations" event venues from the source; move a wrongly cited place to a source that names it; am/pm hours with minutes; a stronger prompt plus a second "add more attractions" LLM pass, merged and de-duplicated in plan.
+- Plan step on the captured data: 6 → 21 accepted places (11 Macau, 10 Zhuhai), 0 rejected, both required events kept.
+- Local: test_workflow 70/70, test_spec_cases 26/26, replay requirements_met.
+- Next: one full Dify run (uses about 12 Tavily searches), then repeat for the 3 runs L4 needs.

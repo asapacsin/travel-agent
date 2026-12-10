@@ -66,7 +66,7 @@ class WorkflowChecks(unittest.TestCase):
         self.assertTrue(r['complete'])
         self.assertTrue(all(c['accessible'] for c in r['image_checks']))
         completed = {e['node_id'] for e in trace if e['event']=='NodeRunSucceededEvent'}
-        self.assertEqual(len(completed),28)
+        self.assertEqual(len(completed),len(APP['workflow']['graph']['nodes']))
         (ROOT/'reports/engine-happy-path.json').write_text(json.dumps(trace,indent=2),encoding='utf-8')
 
     def test_one_day_target_scales(self):
@@ -226,8 +226,68 @@ class WorkflowChecks(unittest.TestCase):
         self.assertEqual(len(c),1)
         self.assertEqual(c[0]['evidence'],real)
 
-    def test_unrelated_excerpt_still_rejected(self):
-        row=dict(fixture()['candidates'][0],evidence='A completely different museum hosts a jazz night by the harbour.')
+    def test_dify_run_light_festival_date_sentence_without_name(self):
+        # Real source text and gpt-4o-mini output from the 2026-12-10 Dify run.
+        text=('The Macau International Light Festival (LIGHT UP MACAO) is a winter light event organized by the Macao Government Tourism Office. '
+              'The 2026 edition runs from December 5, 2026 to January 10, 2027, 37 nights in all. Its four zones hold 30 installations, '
+              'open 18:00–22:00 every night, and a projection mapping show plays on the facade of the Macao Science Center.')
+        src=[dict(id='S13',url='https://wiki.uutrip.ai/en/articles/events/macau-light-festival',role='required:澳門國際光影節',
+                  title='Macau Light Festival 2026 (Light Up Macao): Dates, Hours, Mapping Show and Zones',text=text)]
+        row=dict(name='Macau International Light Festival',venue='Macao Science Center',city='Macau',required_event='澳門國際光影節',kind='event',
+                 source_id='S13',start='2026-12-05',end='2027-01-10',date_evidence='The 2026 edition runs from December 5, 2026 to January 10, 2027',
+                 evidence='The Macau International Light Festival (LIGHT UP MACAO) is a winter light event organized by the Macao Government Tourism Office.',
+                 visit_date='2026-12-05',visit_time='18:00',duration_minutes=120,opening_time='18:00',closing_time='22:00',
+                 time_evidence='open 18:00–22:00 every night')
+        p=plan_for(APP,[row],src,context=dict(city='Macau',cities=['Macau'],required_events=['澳門國際光影節']))
+        self.assertEqual([c['name'] for c in p['candidates']],['Macau International Light Festival'], p.get('rejected'))
+
+    def test_dify_run_various_locations_venue_is_repaired_from_source(self):
+        text=('The Macau International Light Festival (LIGHT UP MACAO) is a winter light event organized by the Macao Government Tourism Office. '
+              'The 2026 edition runs from December 5, 2026 to January 10, 2027. Its four zones hold 30 installations, '
+              'open 18:00–22:00 every night, and a projection mapping show plays on the facade of the Macao Science Center.')
+        src=[dict(id='S13',url='https://wiki.uutrip.ai/en/articles/events/macau-light-festival',role='required:澳門國際光影節',
+                  title='Macau Light Festival 2026 (Light Up Macao)',text=text)]
+        row=dict(name='Macau International Light Festival',venue='Various Locations',city='Macau',required_event='澳門國際光影節',kind='event',
+                 source_id='S13',start='2026-12-05',end='2027-01-10',date_evidence='The 2026 edition runs from December 5, 2026 to January 10, 2027',
+                 evidence='The Macau International Light Festival (LIGHT UP MACAO) is a winter light event organized by the Macao Government Tourism Office.',
+                 visit_date='2026-12-05',visit_time='18:00',duration_minutes=120,opening_time='18:00',closing_time='22:00',time_evidence='open 18:00–22:00 every night')
+        p=plan_for(APP,[row],src,context=dict(city='Macau',cities=['Macau'],required_events=['澳門國際光影節']))
+        self.assertEqual(len(p['candidates']),1,p.get('rejected'))
+        self.assertEqual(p['candidates'][0]['venue'],'Macao Science Center')
+
+    def test_wrong_source_id_is_reassigned_to_a_source_naming_the_place(self):
+        src=[dict(id='S1',url='https://a.example/zhuhai',title='Zhuhai guide',text='Lovers Road runs along the Zhuhai seafront for an evening walk.'),
+             dict(id='S2',url='https://b.example/opera',title='Zhuhai sights',text='Zhuhai Grand Theatre stands on Yeli Island as two shell-shaped buildings.')]
+        row=dict(name='Zhuhai Grand Theatre',venue='Zhuhai Grand Theatre',city='Zhuhai',kind='attraction',source_id='S1',
+                 evidence='Zhuhai Grand Theatre is a striking opera house.',visit_date='2026-12-06',visit_time='10:00',duration_minutes=90)
+        p=plan_for(APP,[row],src,context=dict(city='Zhuhai',cities=['Zhuhai']))
+        self.assertEqual(len(p['candidates']),1,p.get('rejected'))
+        self.assertEqual(p['candidates'][0]['source_id'],'S2')
+        self.assertIn('Yeli Island',p['candidates'][0]['evidence'])
+
+    def test_dify_run_model_summary_falls_back_to_real_sentence(self):
+        text=('Knowledge Corner, and the museum regularly hosts exchange exhibitions. View more Zhuhai Museum Address: 88 Haihong Road '
+              'Zhuhai Museum Opening times: Open: 9:00 AM–5:00 PM(Admission ends at 4:30 PM) Open')
+        src=[dict(id='S24',url='https://www.trip.com/moments/poi-zhuhai-museum-75883',title='Zhuhai Museum',text=text)]
+        row=dict(name='Zhuhai Museum',venue='Zhuhai Museum',city='Zhuhai',kind='attraction',source_id='S24',
+                 evidence='Zhuhai Museum is free to enter and open from 9:00 AM to 5:00 PM.',visit_date='2026-12-06',visit_time='10:00',
+                 duration_minutes=120,opening_time='09:00',closing_time='17:00',time_evidence='Open: 9:00 AM–5:00 PM')
+        p=plan_for(APP,[row],src,context=dict(city='Zhuhai',cities=['Zhuhai']))
+        self.assertEqual(len(p['candidates']),1, p.get('rejected'))
+        c=p['candidates'][0]
+        self.assertIn('Opening times', c['evidence'])
+        self.assertTrue(c['hours_verified'])
+
+    def test_made_up_excerpt_is_never_shown(self):
+        made_up='A completely different museum hosts a jazz night by the harbour.'
+        row=dict(fixture()['candidates'][0],evidence=made_up)
+        c=plan_for(APP,[row])['candidates']
+        self.assertTrue(all(x['evidence']!=made_up for x in c))
+        self.assertTrue(all(x['name'] in x['evidence'] for x in c))
+
+    def test_place_the_source_never_names_is_rejected(self):
+        row=dict(fixture()['candidates'][0],name='Imaginary Harbour Pavilion',venue='Imaginary Harbour Pavilion',
+                 evidence='Imaginary Harbour Pavilion hosts a jazz night by the harbour.')
         self.assertEqual(plan_for(APP,[row])['candidates'],[])
 
     def test_duplicate_candidates(self):

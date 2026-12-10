@@ -104,12 +104,15 @@
  "unscheduled": {},
  "unscheduled_candidate_ids": [],
  "warnings": [
+  "Search 4 (required:澳門國際光影節) failed or returned an invalid response; check API key, quota, and connectivity.",
   "Days below the stop target (insufficient accepted evidence or capacity): 2026-12-07 (2/3), 2026-12-11 (2/3)",
   "Image target not met: 0 accessible, candidate-specific reference image(s) of 3."
  ],
  "search_diagnostics": {
   "sources": 7,
-  "errors": [],
+  "errors": [
+   "Search 4 (required:澳門國際光影節) failed or returned an invalid response; check API key, quota, and connectivity."
+  ],
   "retention": {
    "sources": 7,
    "selected": 0,

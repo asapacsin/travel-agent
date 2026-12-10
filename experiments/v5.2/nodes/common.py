@@ -38,6 +38,28 @@ def ground(quote, source, max_len=800, threshold=0.8):
     return best if best_cov >= threshold else ''
 
 
+def name_passage(name, venue, source, max_len=600):
+    """Real source sentence that best names this place (used when a model quote cannot be matched)."""
+    segs = [x.strip() for x in re.split(r'(?<=[.!?\u3002\uff01\uff1f])\s+|\n+|\s…\s|\s\|\s', str(source)) if x.strip()]
+    best, score = '', 0.0
+    for seg in segs:
+        if len(seg) < 20 or len(seg) > max_len:
+            continue
+        sc = coverage(name, seg) + 0.5 * coverage(venue, seg)
+        if sc > score:
+            best, score = seg, sc
+    return best if best and coverage(name, best) >= 0.75 else ''
+
+
+def source_venue(source):
+    """A specific named place in the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''."""
+    m = re.search(r"\b((?:[A-Z][\w'\u2019-]*\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\b", str(source))
+    if m:
+        return m.group(1).strip()
+    m = re.search(r'([\u4e00-\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))', str(source))
+    return m.group(1) if m else ''
+
+
 def parse_json(value, fallback):
     if not isinstance(value, str):
         return fallback
@@ -141,6 +163,10 @@ def time_ranges(phrase):
         if period in ('下午','晚上','傍晚') and ah<12:ah+=12
         if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12
         result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))
+    for a,am_,ap,b,bm_,bp in re.findall(r'(?<!\d)(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)\s*(?:-|–|—|to)\s*(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)',phrase,re.I):
+        h1=int(a)%12+(12 if ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p') else 0)
+        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in result:
+            result.append((h1*60+int(am_ or 0), h2*60+int(bm_ or 0)))
     for a,ap,b,bp in re.findall(r'\b(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.)\s*(?:-|–|—|to)\s*(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.)',phrase,re.I):
         result.append(((int(a)%12+(12 if ap.lower().startswith('p') else 0))*60,
                        (int(b)%12+(12 if bp.lower().startswith('p') else 0))*60))

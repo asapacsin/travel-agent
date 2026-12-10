@@ -150,10 +150,14 @@
     "C25",
     "C26"
   ],
-  "warnings": [],
+  "warnings": [
+    "Search 4 (required:澳門國際光影節) failed or returned an invalid response; check API key, quota, and connectivity."
+  ],
   "search_diagnostics": {
     "sources": 26,
-    "errors": [],
+    "errors": [
+      "Search 4 (required:澳門國際光影節) failed or returned an invalid response; check API key, quota, and connectivity."
+    ],
     "retention": {
       "sources": 26,
       "selected": 0,

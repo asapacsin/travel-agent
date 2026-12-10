@@ -12,6 +12,9 @@ Suggested times allow 30 minutes of local transport between stops plus lunch (12
 
 **City transfer:** 2026-12-08 09:00–12:30 — Zhuhai → Macau. Planning estimate for hotel check-out, cross-border crossing \(e.g. Gongbei–Border Gate or Hengqin port\), luggage and check-in; not a verified live travel time. Entry eligibility and permits are not checked.
 
+**Notices:**
+- Search 4 \(required:澳門國際光影節\) failed or returned an invalid response; check API key, quota, and connectivity.
+
 **Pace and coverage adjustments:**
 - 2026-12-08: target 2 stops instead of 3 because 09:00–12:30 is reserved for the Zhuhai → Macau transfer.
 

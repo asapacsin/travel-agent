@@ -27,7 +27,7 @@ def split_days(days, cities, anchors, candidates=(), today='', first_available=0
     return best[1], best[2]
 
 
-def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources_2: str = '[]') -> dict:
+def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources_2: str = '[]', text_2: str = '') -> dict:
     ctx = json.loads(context)
     all_sources = json.loads(sources) + (parse_json(sources_2, []) or [])
     src = {s['id']: s for s in all_sources}
@@ -41,6 +41,9 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
     first_available = now_minutes + 60 if now_minutes is not None else 24*60
     parsed = parse_json(text, None)
     rows = parsed.get('candidates') if isinstance(parsed, dict) else None
+    extra = parse_json(text_2, None)
+    if isinstance(rows, list) and isinstance(extra, dict) and isinstance(extra.get('candidates'), list):
+        rows = rows + extra['candidates']   # top-up pass; duplicates are dropped by the identity check below
     diag = parse_json(diagnostics, {})
     warnings = list(diag.get('errors', []))
     if ctx.get('resolution_note'):
@@ -72,9 +75,24 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             for key in ('evidence', 'date_evidence', 'time_evidence', 'closure_evidence'):
                 if str(c.get(key) or '').strip():
                     c[key] = ground(c[key], raw)
+            if not str(c.get('evidence') or '').strip():
+                # Model summary not traceable to one passage: show the real sentence that names the place.
+                c['evidence'] = name_passage(name, venue, raw)
+            if not str(c.get('evidence') or '').strip() and c.get('kind') == 'attraction':
+                # Wrong source ID: cite another retrieved source that really names this place.
+                for alt in all_sources:
+                    alt_raw = alt['title'] + '\n' + alt['text']
+                    passage = name_passage(name, venue, alt_raw)
+                    if passage:
+                        s, raw, corpus = alt, alt_raw, norm(alt_raw)
+                        c['source_id'], c['evidence'] = alt['id'], passage
+                        break
             evidence = str(c.get('evidence') or '').strip()
             if len(evidence) < 20 or len(evidence) > 800 or not norm(evidence) or norm(evidence) not in corpus:
                 raise ValueError('activity excerpt must be 20-800 characters found in the cited source')
+            if c.get('kind') == 'event' and coverage(venue, raw) < 0.75 and source_venue(raw):
+                # Multi-site events: models write "Various Locations"; use a specific place the source names.
+                venue = c['venue'] = source_venue(raw)
             if coverage(name, s['title'] + ' ' + evidence) < 0.75 or coverage(venue, raw) < 0.75:
                 raise ValueError('activity excerpt must support both the name and specific venue')
             kind = c.get('kind')
@@ -83,7 +101,7 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
                 raise ValueError('candidate city must be one of the requested destinations')
             dq = str(c.get('date_evidence') or '').strip()
             if kind == 'event':
-                if not dq or len(dq) > 800 or norm(dq) not in corpus or coverage(name, dq) < 0.75:
+                if not dq or len(dq) > 800 or norm(dq) not in corpus or coverage(name, s['title'] + ' ' + dq + ' ' + evidence) < 0.75:
                     raise ValueError('event date excerpt must name this event and appear in the source')
                 a, b = date.fromisoformat(c.get('start', '')), date.fromisoformat(c.get('end', ''))
                 proven = date_set(dq)
