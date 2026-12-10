@@ -317,6 +317,13 @@ class SpecRegressionChecks(unittest.TestCase):
             if kw['city'] == 'Tokyo':
                 self.assertFalse([x for x in q if any(w in x for w in ('Macau', 'Macao', 'Zhuhai', 'mlm.com.mo'))])
 
+    def test_one_digit_hours_and_chinese_names_parse(self):
+        ns = {}
+        exec(open(ROOT / 'nodes/common.py', encoding='utf-8').read(), ns)
+        self.assertEqual(ns['time_ranges']('Mount Fortress opens daily 7:00-19:00'), [(420, 1140)])
+        self.assertEqual(ns['time_ranges']('111:00-12:00'), [])
+        self.assertEqual(ns['coverage']('澳門國際光影節', '2026澳門國際光影節展期為'), 1.0)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

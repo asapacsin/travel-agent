@@ -142,7 +142,12 @@ class SearchAdapter:
         if is_image and self.scenario.get('images_by_query') and isinstance(response, dict):
             # Like the real API, an image search returns images for the queried stop, not one global list.
             response = {'images': [x for x in response.get('images', []) if x['description'].split(' at ')[0] in request['query']]}
-        if not is_image and 'search_bodies' in self.scenario:
+        if not is_image and 'search_by_role' in self.scenario:
+            # Replay: pick the saved result set whose key words all appear in the query.
+            q = request['query']
+            response = next((v for k, v in self.scenario['search_by_role'].items()
+                             if all(w in q for w in k.split('|'))), {'results': []})
+        elif not is_image and 'search_bodies' in self.scenario:
             with self.lock:
                 i = self.scenario.get('_search_index', 0)
                 self.scenario['_search_index'] = i + 1

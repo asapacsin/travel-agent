@@ -9,6 +9,35 @@ def norm(value):
     return re.sub(r'[^\w]+', ' ', str(value).casefold()).strip()
 
 
+def coverage(part, whole):
+    """Share of part's word tokens that occur in whole (CJK counted per character)."""
+    toks = lambda v: re.findall(r'[\u4e00-\u9fff]|[^\W_\u4e00-\u9fff]+', norm(v))
+    a, b = toks(part), set(toks(whole))
+    return sum(t in b for t in a) / len(a) if a else 0.0
+
+
+def ground(quote, source, max_len=800, threshold=0.8):
+    """Return the real source passage a quoted excerpt came from, or '' if none covers it.
+    Models often paraphrase 'exact' excerpts; we keep only text that is really in the source."""
+    quote = str(quote or '').strip()
+    if not norm(quote):
+        return ''
+    if norm(quote) in norm(source):
+        return quote
+    segs = [x.strip() for x in re.split(r'(?<=[.!?\u3002\uff01\uff1f])\s+|\n+', str(source)) if x.strip()]
+    best, best_cov = '', 0.0
+    for i in range(len(segs)):
+        win = ''
+        for j in range(i, min(i + 3, len(segs))):
+            win = (win + ' ' + segs[j]).strip()
+            if len(win) > max_len:
+                break
+            cov = coverage(quote, win)
+            if cov > best_cov or (cov == best_cov and best and len(win) < len(best)):
+                best, best_cov = win, cov
+    return best if best_cov >= threshold else ''
+
+
 def parse_json(value, fallback):
     if not isinstance(value, str):
         return fallback
@@ -104,8 +133,8 @@ def date_set(phrase):
 
 def time_ranges(phrase):
     result=[]
-    for a,b in re.findall(r'((?:[01]\d|2[0-3]):[0-5]\d)\s*(?:-|–|—|to|至|~)\s*((?:[01]\d|2[0-3]):[0-5]\d)',phrase,re.I):
-        result.append((minutes(a),minutes(b)))
+    for a,b in re.findall(r'(?<!\d)((?:[01]?\d|2[0-3]):[0-5]\d)\s*(?:-|–|—|to|至|~)\s*((?:[01]?\d|2[0-3]):[0-5]\d)',phrase,re.I):
+        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))
     pattern=r'(上午|下午|晚上|傍晚|早上)?\s*(\d{1,2})[時时](?:\s*(\d{1,2})分)?\s*(?:至|到|–|—|-)\s*(上午|下午|晚上|傍晚|早上)?\s*(\d{1,2})[時时](?:\s*(\d{1,2})分)?'
     for period,a,am,end_period,b,bm in re.findall(pattern,phrase):
         ah,bh=int(a),int(b)

@@ -126,3 +126,18 @@ Known unfinished work:
 Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, then continue from the experimental code. Preserve baseline evidence and distinguish component-test success, diagnostic bridge runs, and actual Dify acceptance. Do not finish the pending case by manually filling an itinerary and calling it workflow success.
 
 `run_case.py` and the experimental copy are diagnostic tools. They pause at actual LLM node boundaries and wait for response files. The saved V5.2 input is in its case evidence directory; a fresh run must use a fresh private case directory. Request dumps and response caches can contain large scraped pages and must stay untracked. The real provider/native Dify path still needs implementation and credentials configured privately.
+
+## 2026-12-10 — L3 on Dify Cloud
+- L3 PASS: `experiments/v5.2/dist/trip-planner-v5.2-sonnet.yaml` (commit 8d1ea64) imported into Dify Cloud via URL with status `completed`, DSL 0.7.0 and no warnings. Old app "Visual Trip Planner V5" was deleted, with the user's approval, to stay within the plan's app limit.
+- The Anthropic provider is not configured in that workspace, so the imported app's two model steps were switched to `langgenius/openai/openai` `gpt-4o-mini`, the spec's model.
+- L4 run 1 (Zhuhai/Macau, 12-05..12-11): finished in 37.8 s with status `partial-succeeded`. All 12 Tavily searches returned 401 because the new app's `TAVILY_API_KEY` is empty. This run does not count. L4 is pending the key.
+- L4 attempts on Dify (6 runs after the key was set, about 90 Tavily searches): every run scheduled 0 stops. `gpt-4o-mini` reworded the "exact" excerpts, and it proposed only the 2 required events. The user stopped further Dify runs: test locally first.
+- Fixes, all tested locally with no Tavily or model API calls:
+  - Excerpts are grounded: each model quote is replaced by the real source passage covering at least 80% of its words. Unrelated quotes are still rejected.
+  - Hours the source can't prove are dropped and the stop is kept, marked unverified.
+  - Times with a one-digit hour (`9:00-17:00`) now parse.
+  - Chinese names are tokenised per character for matching.
+  - The extraction prompt now asks for at least 20 candidates.
+- Local replay (`experiments/v5.2/replay_case.py`, data in `reports/case-2026-12-05/replay/`; search content from the assistant's own web search, model answer supplied by the assistant): both required events are scheduled, 18 of 20 stops, 11 with verified hours, no rejections. The replay has no image data, so the visual target isn't met.
+- Tests: `test_workflow.py` 64/64 OK, `test_spec_cases.py` 26/26 OK.
+- Not yet done: push these fixes to the Dify app, then one real `gpt-4o-mini` run, with the user's go-ahead before any Tavily use.

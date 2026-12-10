@@ -1,0 +1,120 @@
+{
+ "execution_succeeded": true,
+ "requirements_met": true,
+ "coverage_met": false,
+ "current_events_met": true,
+ "event_target": 0,
+ "visual_target_met": false,
+ "complete": false,
+ "resolved_inputs": {
+  "cities": [
+   "Zhuhai",
+   "Macau"
+  ],
+  "start": "2026-12-05",
+  "end": "2026-12-11",
+  "required_events": [
+   "AIE",
+   "澳門國際光影節"
+  ],
+  "interests": "AI and technology, culture, local food",
+  "resolution_note": ""
+ },
+ "required_events": {
+  "AIE": true,
+  "澳門國際光影節": true
+ },
+ "required_event_status": {
+  "AIE": {
+   "status": "scheduled",
+   "reasons": []
+  },
+  "澳門國際光影節": {
+   "status": "scheduled",
+   "reasons": []
+  }
+ },
+ "candidates": 18,
+ "scheduled": 18,
+ "events": 2,
+ "stops_by_day": {
+  "2026-12-05": 3,
+  "2026-12-06": 3,
+  "2026-12-07": 2,
+  "2026-12-08": 2,
+  "2026-12-09": 3,
+  "2026-12-10": 3,
+  "2026-12-11": 2
+ },
+ "target_by_day": {
+  "2026-12-05": 3,
+  "2026-12-06": 3,
+  "2026-12-07": 3,
+  "2026-12-08": 2,
+  "2026-12-09": 3,
+  "2026-12-10": 3,
+  "2026-12-11": 3
+ },
+ "target_stops": 20,
+ "target_deviations": [
+  "2026-12-08: target 2 stops instead of 3 because 09:00–12:30 is reserved for the Zhuhai → Macau transfer."
+ ],
+ "days_covered": 7,
+ "cities_covered": [
+  "Macau",
+  "Zhuhai"
+ ],
+ "city_days": {
+  "2026-12-05": "Zhuhai",
+  "2026-12-06": "Zhuhai",
+  "2026-12-07": "Zhuhai",
+  "2026-12-08": "Macau",
+  "2026-12-09": "Macau",
+  "2026-12-10": "Macau",
+  "2026-12-11": "Macau"
+ },
+ "transfer": {
+  "date": "2026-12-08",
+  "from_city": "Zhuhai",
+  "to_city": "Macau",
+  "reserved": "09:00–12:30",
+  "basis": "Planning estimate for hotel check-out, cross-border crossing (e.g. Gongbei–Border Gate or Hengqin port), luggage and check-in; not a verified live travel time. Entry eligibility and permits are not checked."
+ },
+ "transport_advisories": [],
+ "matched_image_urls": 0,
+ "image_checks": [],
+ "images_dropped": [],
+ "image_accessibility": "HTTP status and Content-Type checked for each selected URL",
+ "image_identity": "candidate name/venue checked against search description; wrong-city and stock descriptions rejected; pixels not verified",
+ "opening_hours_verified": 11,
+ "opening_hours_unverified": [
+  "C1",
+  "C6",
+  "C9",
+  "C7",
+  "C8",
+  "C10",
+  "C11"
+ ],
+ "description_count": 18,
+ "description_type": "exact source excerpts naming the stop and venue; truth of the web source not independently verified",
+ "date_interpretation": "explicit ISO, Chinese, and English dates independently parsed; ambiguous dates rejected",
+ "source_domains": 5,
+ "rejected": [],
+ "unscheduled": {},
+ "unscheduled_candidate_ids": [],
+ "warnings": [
+  "Days below the stop target (insufficient accepted evidence or capacity): 2026-12-07 (2/3), 2026-12-11 (2/3)",
+  "Image target not met: 0 accessible, candidate-specific reference image(s) of 3."
+ ],
+ "search_diagnostics": {
+  "sources": 7,
+  "errors": [],
+  "retention": {
+   "sources": 7,
+   "selected": 0,
+   "original_chars": 2246,
+   "kept_chars": 2246
+  }
+ }
+}

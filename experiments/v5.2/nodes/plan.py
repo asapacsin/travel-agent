@@ -66,11 +66,16 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             name, venue = str(c.get('name') or '').strip(), str(c.get('venue') or '').strip()
             if not norm(name) or not norm(venue) or norm(venue) == norm(ctx['city']) or any(norm(venue) == norm(x) for x in cities):
                 raise ValueError('missing specific name or venue')
-            corpus = norm(s['title'] + ' ' + s['text'])
+            raw = s['title'] + '\n' + s['text']
+            corpus = norm(raw)
+            # Swap each model excerpt for the real source passage it came from (paraphrases are common).
+            for key in ('evidence', 'date_evidence', 'time_evidence', 'closure_evidence'):
+                if str(c.get(key) or '').strip():
+                    c[key] = ground(c[key], raw)
             evidence = str(c.get('evidence') or '').strip()
-            if len(evidence) < 20 or len(evidence) > 600 or not norm(evidence) or norm(evidence) not in corpus:
-                raise ValueError('activity excerpt must be 20-600 characters copied from the cited source')
-            if norm(name) not in norm(evidence) or norm(venue) not in norm(evidence):
+            if len(evidence) < 20 or len(evidence) > 800 or not norm(evidence) or norm(evidence) not in corpus:
+                raise ValueError('activity excerpt must be 20-800 characters found in the cited source')
+            if coverage(name, s['title'] + ' ' + evidence) < 0.75 or coverage(venue, raw) < 0.75:
                 raise ValueError('activity excerpt must support both the name and specific venue')
             kind = c.get('kind')
             candidate_city = c.get('city') or (cities[0] if len(cities) == 1 else '')
@@ -78,7 +83,7 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
                 raise ValueError('candidate city must be one of the requested destinations')
             dq = str(c.get('date_evidence') or '').strip()
             if kind == 'event':
-                if not dq or len(dq) > 800 or norm(dq) not in corpus or norm(name) not in norm(dq):
+                if not dq or len(dq) > 800 or norm(dq) not in corpus or coverage(name, dq) < 0.75:
                     raise ValueError('event date excerpt must name this event and appear in the source')
                 a, b = date.fromisoformat(c.get('start', '')), date.fromisoformat(c.get('end', ''))
                 proven = date_set(dq)
@@ -107,9 +112,11 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             if op or cl:
                 if minutes(op) is None or minutes(cl) is None or minutes(cl) <= minutes(op):
                     raise ValueError('invalid opening window')
-                if not te or norm(te) not in corpus or norm(name) not in norm(te) or (minutes(op), minutes(cl)) not in time_ranges(te):
-                    raise ValueError('opening window needs an independently parsed source-backed time range')
-                window_start, window_end, hours_verified = minutes(op), minutes(cl), True
+                if te and norm(te) in corpus and (minutes(op), minutes(cl)) in time_ranges(te):
+                    window_start, window_end, hours_verified = minutes(op), minutes(cl), True
+                else:
+                    # Hours not provable from the source: keep the stop, mark hours unverified.
+                    c['opening_time'] = c['closing_time'] = ''
             # Weekly closures: from an explicit cited excerpt and from the evidence itself.
             ce = str(c.get('closure_evidence') or '')
             if ce and norm(ce) not in corpus:

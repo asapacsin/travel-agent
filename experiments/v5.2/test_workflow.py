@@ -209,8 +209,25 @@ class WorkflowChecks(unittest.TestCase):
         self.assertEqual(p['scheduled'][0]['visit_time'],'14:00')
         self.assertTrue(p['scheduled'][0]['hours_verified'])
 
-    def test_unproven_opening_window_rejected(self):
+    def test_unproven_opening_window_is_not_trusted(self):
+        # Hours the source cannot prove are discarded; the stop stays, flagged unverified.
         row=dict(fixture()['candidates'][0],opening_time='14:00',closing_time='16:00',time_evidence='made up')
+        c=plan_for(APP,[row])['candidates']
+        self.assertEqual(len(c),1)
+        self.assertFalse(c[0]['hours_verified'])
+        self.assertEqual(c[0]['time_evidence'],'')
+
+    def test_paraphrased_excerpt_is_replaced_by_source_text(self):
+        row=dict(fixture()['candidates'][0])
+        real=row['evidence']
+        row['evidence']=real.replace('presents','shows').replace('hands-on ','')
+        src=[dict(id='S1',url='https://fixture.example/1',title=row['name'],text=real+' '+row['date_evidence'])]
+        c=plan_for(APP,[row],src)['candidates']
+        self.assertEqual(len(c),1)
+        self.assertEqual(c[0]['evidence'],real)
+
+    def test_unrelated_excerpt_still_rejected(self):
+        row=dict(fixture()['candidates'][0],evidence='A completely different museum hosts a jazz night by the harbour.')
         self.assertEqual(plan_for(APP,[row])['candidates'],[])
 
     def test_duplicate_candidates(self):
