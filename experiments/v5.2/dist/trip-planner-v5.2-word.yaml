@@ -566,6 +566,78 @@ workflow:
         targetType: code
         isInIteration: false
         isInLoop: false
+    - id: 1795700000015-source-1795700000051-target
+      source: '1795700000015'
+      target: '1795700000051'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: http-request
+        isInIteration: false
+        isInLoop: false
+    - id: 1795700000051-source-1795700000013-target
+      source: '1795700000051'
+      target: '1795700000013'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: http-request
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: 1795700000015-source-1795700000052-target
+      source: '1795700000015'
+      target: '1795700000052'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: http-request
+        isInIteration: false
+        isInLoop: false
+    - id: 1795700000052-source-1795700000013-target
+      source: '1795700000052'
+      target: '1795700000013'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: http-request
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: 1795700000015-source-1795700000053-target
+      source: '1795700000015'
+      target: '1795700000053'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: http-request
+        isInIteration: false
+        isInLoop: false
+    - id: 1795700000053-source-1795700000013-target
+      source: '1795700000053'
+      target: '1795700000013'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: http-request
+        targetType: code
+        isInIteration: false
+        isInLoop: false
     - id: 1795700000006-source-1795700000041-target
       source: '1795700000006'
       target: '1795700000041'
@@ -2842,51 +2914,58 @@ workflow:
           \    ctype = h.get('content-type', '')\n    return status in (200, 206)\
           \ and ctype.lower().startswith('image/'), status, ctype\n\n\ndef main(plan:\
           \ str, selection: str = '{}', image_diagnostics: str = '{}', status_1=0,\
-          \ status_2=0, status_3=0,\n         headers_1=None, headers_2=None, headers_3=None)\
-          \ -> dict:\n    p = json.loads(plan)\n    sel = parse_json(selection, {})\
-          \ or {}\n    diag = parse_json(image_diagnostics, {}) or {}\n    if isinstance(diag,\
-          \ list):\n        diag = dict(errors=diag)\n    ctx = p['context']\n   \
-          \ warnings = list(p.get('warnings', [])) + list(diag.get('errors', []))\
+          \ status_2=0, status_3=0,\n         headers_1=None, headers_2=None, headers_3=None,\
+          \ status_4=0, status_5=0, status_6=0,\n         headers_4=None, headers_5=None,\
+          \ headers_6=None) -> dict:\n    p = json.loads(plan)\n    sel = parse_json(selection,\
+          \ {}) or {}\n    diag = parse_json(image_diagnostics, {}) or {}\n    if\
+          \ isinstance(diag, list):\n        diag = dict(errors=diag)\n    ctx = p['context']\n\
+          \    warnings = list(p.get('warnings', [])) + list(diag.get('errors', []))\
           \ + list(sel.get('notes', []))\n    # Image accessibility: each selected\
           \ URL was fetched (first bytes only) by its own HTTP node.\n    checks,\
-          \ accepted = [], {}\n    for i, a in enumerate((sel.get('accepted') or [])[:3]):\n\
-          \        ok, status, ctype = image_ok((status_1, status_2, status_3)[i],\
-          \ (headers_1, headers_2, headers_3)[i])\n        checks.append(dict(candidate_id=a['candidate_id'],\
-          \ url=a['url'], http_status=status, content_type=ctype, accessible=ok))\n\
-          \        if ok:\n            accepted[a['candidate_id']] = a\n        else:\n\
-          \            warnings.append(f\"Image for {a['candidate_id']} rejected:\
-          \ URL did not return image content (HTTP {status}, {ctype or 'no content\
-          \ type'}).\")\n    sched = p['scheduled']\n    days = p['days']\n    target_by_day\
-          \ = p.get('target_by_day') or {d: 3 for d in days}\n    by_day = {d: sum(c['visit_date']\
-          \ == d for c in sched) for d in days}\n    req = p.get('required_status',\
-          \ {})\n    requirements_met = all(v['status'] == 'scheduled' for v in req.values())\n\
-          \    event_target = ctx.get('event_target', 0)\n    event_count = sum(c['kind']\
-          \ == 'event' for c in sched)\n    events_met = event_count >= event_target\n\
-          \    if not events_met:\n        warnings.append(f'Current event target\
-          \ not met: {event_count}/{event_target} dated events scheduled.')\n    cities\
-          \ = ctx.get('cities') or [ctx['city']]\n    cities_covered = sorted({c['city']\
-          \ for c in sched})\n    coverage_met = all(by_day[d] >= target_by_day[d]\
-          \ for d in days) and set(cities) <= set(cities_covered)\n    target_stops\
-          \ = sum(target_by_day.values())\n    n = len(sched)\n    distinct_images\
-          \ = len({a['url'] for a in accepted.values()})\n    visual_target_met =\
-          \ requirements_met and distinct_images >= min(3, n) and n > 0\n    blocking\
-          \ = [w for w in warnings if w.startswith('REQUIRED EVENT')]\n    complete\
-          \ = requirements_met and coverage_met and events_met and not blocking\n\
-          \    deviations = list(p.get('target_notes', []))\n    if p.get('transfer'):\n\
-          \        t = p['transfer']\n        deviations.append(f\"{t['date']}: target\
-          \ 2 stops instead of 3 because {t['reserved']} is reserved for the {t['from_city']}\
-          \ → {t['to_city']} transfer.\")\n    short = [d for d in days if by_day[d]\
-          \ < target_by_day[d]]\n    if short:\n        warnings.append('Days below\
-          \ the stop target (insufficient accepted evidence or capacity): ' + ', '.join(f'{d}\
-          \ ({by_day[d]}/{target_by_day[d]})' for d in short))\n    if set(cities)\
-          \ - set(cities_covered):\n        warnings.append('No accepted stops in:\
-          \ ' + ', '.join(sorted(set(cities) - set(cities_covered))))\n    if distinct_images\
-          \ < 3:\n        warnings.append(f'Image target not met: {distinct_images}\
-          \ accessible, candidate-specific reference image(s) of 3.')\n    # ----\
-          \ Render (all warnings are final before this point) ----\n    status_word\
-          \ = 'COMPLETE' if complete else 'PARTIAL — see notices'\n    lines = [f\"\
-          # {md(ctx['city'])} · trip guide\", f\"**{ctx['start']} → {ctx['end']}**\
-          \ · Status: **{status_word}**\", '']\n    if ctx.get('resolution_note'):\n\
+          \ accepted = [], {}\n    statuses = (status_1, status_2, status_3, status_4,\
+          \ status_5, status_6)\n    headers = (headers_1, headers_2, headers_3, headers_4,\
+          \ headers_5, headers_6)\n    primary = (sel.get('accepted') or [])[:3]\n\
+          \    backup = (sel.get('backups') or [])[:3]\n    slots = [(i, a) for i,\
+          \ a in enumerate(primary)] + [(i + 3, a) for i, a in enumerate(backup)]\n\
+          \    for i, a in slots:\n        if a.get('backup') and a['candidate_id']\
+          \ in accepted:\n            continue   # first image worked; backup not\
+          \ needed\n        ok, status, ctype = image_ok(statuses[i], headers[i])\n\
+          \        checks.append(dict(candidate_id=a['candidate_id'], url=a['url'],\
+          \ http_status=status, content_type=ctype, accessible=ok))\n        if ok:\n\
+          \            accepted[a['candidate_id']] = {k: v for k, v in a.items() if\
+          \ k != 'backup'}\n        else:\n            warnings.append(f\"Image for\
+          \ {a['candidate_id']} rejected: URL did not return image content (HTTP {status},\
+          \ {ctype or 'no content type'}).\")\n    sched = p['scheduled']\n    days\
+          \ = p['days']\n    target_by_day = p.get('target_by_day') or {d: 3 for d\
+          \ in days}\n    by_day = {d: sum(c['visit_date'] == d for c in sched) for\
+          \ d in days}\n    req = p.get('required_status', {})\n    requirements_met\
+          \ = all(v['status'] == 'scheduled' for v in req.values())\n    event_target\
+          \ = ctx.get('event_target', 0)\n    event_count = sum(c['kind'] == 'event'\
+          \ for c in sched)\n    events_met = event_count >= event_target\n    if\
+          \ not events_met:\n        warnings.append(f'Current event target not met:\
+          \ {event_count}/{event_target} dated events scheduled.')\n    cities = ctx.get('cities')\
+          \ or [ctx['city']]\n    cities_covered = sorted({c['city'] for c in sched})\n\
+          \    coverage_met = all(by_day[d] >= target_by_day[d] for d in days) and\
+          \ set(cities) <= set(cities_covered)\n    target_stops = sum(target_by_day.values())\n\
+          \    n = len(sched)\n    distinct_images = len({a['url'] for a in accepted.values()})\n\
+          \    visual_target_met = requirements_met and distinct_images >= min(3,\
+          \ n) and n > 0\n    blocking = [w for w in warnings if w.startswith('REQUIRED\
+          \ EVENT')]\n    complete = requirements_met and coverage_met and events_met\
+          \ and not blocking\n    deviations = list(p.get('target_notes', []))\n \
+          \   if p.get('transfer'):\n        t = p['transfer']\n        deviations.append(f\"\
+          {t['date']}: target 2 stops instead of 3 because {t['reserved']} is reserved\
+          \ for the {t['from_city']} → {t['to_city']} transfer.\")\n    short = [d\
+          \ for d in days if by_day[d] < target_by_day[d]]\n    if short:\n      \
+          \  warnings.append('Days below the stop target (insufficient accepted evidence\
+          \ or capacity): ' + ', '.join(f'{d} ({by_day[d]}/{target_by_day[d]})' for\
+          \ d in short))\n    if set(cities) - set(cities_covered):\n        warnings.append('No\
+          \ accepted stops in: ' + ', '.join(sorted(set(cities) - set(cities_covered))))\n\
+          \    if distinct_images < 3:\n        warnings.append(f'Image target not\
+          \ met: {distinct_images} accessible, candidate-specific reference image(s)\
+          \ of 3.')\n    # ---- Render (all warnings are final before this point)\
+          \ ----\n    status_word = 'COMPLETE' if complete else 'PARTIAL — see notices'\n\
+          \    lines = [f\"# {md(ctx['city'])} · trip guide\", f\"**{ctx['start']}\
+          \ → {ctx['end']}** · Status: **{status_word}**\", '']\n    if ctx.get('resolution_note'):\n\
           \        lines += [f\"*{md(ctx['resolution_note'])}*\", '']\n    lines +=\
           \ ['## Required events', '']\n    for r, v in req.items():\n        mark\
           \ = '✅ scheduled' if v['status'] == 'scheduled' else f\"❌ NOT scheduled\
@@ -3006,6 +3085,30 @@ workflow:
         - variable: headers_3
           value_selector:
           - '1795700000018'
+          - headers
+        - variable: status_4
+          value_selector:
+          - '1795700000051'
+          - status_code
+        - variable: headers_4
+          value_selector:
+          - '1795700000051'
+          - headers
+        - variable: status_5
+          value_selector:
+          - '1795700000052'
+          - status_code
+        - variable: headers_5
+          value_selector:
+          - '1795700000052'
+          - headers
+        - variable: status_6
+          value_selector:
+          - '1795700000053'
+          - status_code
+        - variable: headers_6
+          value_selector:
+          - '1795700000053'
           - headers
       height: 51
       id: '1795700000013'
@@ -3742,9 +3845,21 @@ workflow:
           \ label = 'venue reference photo' if not c['required_event'] else 'event/venue\
           \ reference photo (edition and date not proven by the image)'\n        accepted.append(dict(candidate_id=cid,\
           \ image_id=a['id'], url=a['url'], description=a['description'][:300], label=label))\n\
-          \        used.add(a['url'])\n    out = {'selection': json.dumps(dict(accepted=accepted[:3],\
-          \ notes=notes), ensure_ascii=False)}\n    for i in range(3):\n        out[f'url_{i+1}']\
-          \ = accepted[i]['url'] if i < len(accepted) else ''\n    return out\n"
+          \        used.add(a['url'])\n    accepted = accepted[:3]\n    # Backup per\
+          \ stop (slot i+3 belongs to stop i): another searched image naming the same\
+          \ stop, used if the first URL is blocked.\n    backups = []\n    for a0\
+          \ in accepted:\n        c = scheduled[a0['candidate_id']]\n        alt =\
+          \ next((a for a in im.values() if a['candidate_id'] == c['id'] and a['url']\
+          \ not in used and any(\n            norm(s) and (norm(s) in norm(a['description'])\
+          \ or mentions(a['description'], s)) for s in (c['name'], c['venue']))),\
+          \ None)\n        if alt:\n            used.add(alt['url'])\n           \
+          \ backups.append(dict(a0, image_id=alt['id'], url=alt['url'], description=alt['description'][:300],\
+          \ backup=True))\n        else:\n            backups.append(dict(a0, backup=True))\
+          \   # no alternative: re-check the same URL\n    out = {'selection': json.dumps(dict(accepted=accepted,\
+          \ backups=backups, notes=notes), ensure_ascii=False)}\n    for i in range(3):\n\
+          \        out[f'url_{i+1}'] = accepted[i]['url'] if i < len(accepted) else\
+          \ ''\n        out[f'url_{i+4}'] = backups[i]['url'] if i < len(backups)\
+          \ else ''\n    return out\n"
         code_language: python3
         desc: ''
         outputs:
@@ -3758,6 +3873,15 @@ workflow:
             type: string
             children: null
           url_3:
+            type: string
+            children: null
+          url_4:
+            type: string
+            children: null
+          url_5:
+            type: string
+            children: null
+          url_6:
             type: string
             children: null
         selected: false
@@ -3956,6 +4080,171 @@ workflow:
       width: 242
       zIndex: 0
     - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          type: none
+          data: []
+        desc: ''
+        headers: 'Range:bytes=0-2047
+
+          Accept:image/*'
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 2
+          retry_interval: 1000
+          retry_enabled: true
+        selected: false
+        ssl_verify: true
+        timeout:
+          connect: 5
+          read: 10
+          write: 5
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        title: Check image URL 4
+        type: http-request
+        url: '{{#1795700000015.url_4#}}'
+        variables: []
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"search_request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 91
+      id: '1795700000051'
+      position:
+        x: 2700
+        y: 600
+      positionAbsolute:
+        x: 2700
+        y: 600
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          type: none
+          data: []
+        desc: ''
+        headers: 'Range:bytes=0-2047
+
+          Accept:image/*'
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 2
+          retry_interval: 1000
+          retry_enabled: true
+        selected: false
+        ssl_verify: true
+        timeout:
+          connect: 5
+          read: 10
+          write: 5
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        title: Check image URL 5
+        type: http-request
+        url: '{{#1795700000015.url_5#}}'
+        variables: []
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"search_request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 91
+      id: '1795700000052'
+      position:
+        x: 2700
+        y: 750
+      positionAbsolute:
+        x: 2700
+        y: 750
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          type: none
+          data: []
+        desc: ''
+        headers: 'Range:bytes=0-2047
+
+          Accept:image/*'
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 2
+          retry_interval: 1000
+          retry_enabled: true
+        selected: false
+        ssl_verify: true
+        timeout:
+          connect: 5
+          read: 10
+          write: 5
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        title: Check image URL 6
+        type: http-request
+        url: '{{#1795700000015.url_6#}}'
+        variables: []
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"search_request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 91
+      id: '1795700000053'
+      position:
+        x: 2700
+        y: 900
+      positionAbsolute:
+        x: 2700
+        y: 900
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
         context:
           enabled: false
           variable_selector: []
@@ -4030,7 +4319,7 @@ workflow:
             Already proposed (do not repeat any of these places): {{#1795700000006.text#}}
 
             Return ONLY additional attraction candidates that are not in that list,
-            in the same JSON format, at least 10 if the sources name that many. Return
+            in the same JSON format, at least 15 if the sources name that many. Return
             {"candidates":[]} if there are none.'
         selected: false
         title: Add more attractions

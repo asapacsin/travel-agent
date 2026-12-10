@@ -9,7 +9,8 @@ def image_ok(status, headers):
 
 
 def main(plan: str, selection: str = '{}', image_diagnostics: str = '{}', status_1=0, status_2=0, status_3=0,
-         headers_1=None, headers_2=None, headers_3=None) -> dict:
+         headers_1=None, headers_2=None, headers_3=None, status_4=0, status_5=0, status_6=0,
+         headers_4=None, headers_5=None, headers_6=None) -> dict:
     p = json.loads(plan)
     sel = parse_json(selection, {}) or {}
     diag = parse_json(image_diagnostics, {}) or {}
@@ -19,11 +20,18 @@ def main(plan: str, selection: str = '{}', image_diagnostics: str = '{}', status
     warnings = list(p.get('warnings', [])) + list(diag.get('errors', [])) + list(sel.get('notes', []))
     # Image accessibility: each selected URL was fetched (first bytes only) by its own HTTP node.
     checks, accepted = [], {}
-    for i, a in enumerate((sel.get('accepted') or [])[:3]):
-        ok, status, ctype = image_ok((status_1, status_2, status_3)[i], (headers_1, headers_2, headers_3)[i])
+    statuses = (status_1, status_2, status_3, status_4, status_5, status_6)
+    headers = (headers_1, headers_2, headers_3, headers_4, headers_5, headers_6)
+    primary = (sel.get('accepted') or [])[:3]
+    backup = (sel.get('backups') or [])[:3]
+    slots = [(i, a) for i, a in enumerate(primary)] + [(i + 3, a) for i, a in enumerate(backup)]
+    for i, a in slots:
+        if a.get('backup') and a['candidate_id'] in accepted:
+            continue   # first image worked; backup not needed
+        ok, status, ctype = image_ok(statuses[i], headers[i])
         checks.append(dict(candidate_id=a['candidate_id'], url=a['url'], http_status=status, content_type=ctype, accessible=ok))
         if ok:
-            accepted[a['candidate_id']] = a
+            accepted[a['candidate_id']] = {k: v for k, v in a.items() if k != 'backup'}
         else:
             warnings.append(f"Image for {a['candidate_id']} rejected: URL did not return image content (HTTP {status}, {ctype or 'no content type'}).")
     sched = p['scheduled']

@@ -68,23 +68,24 @@ def build():
     code_tpl['data'].update(title='Validate image matches', variables=[
         dict(variable='plan', value_selector=['1795700000007','plan']), dict(variable='images', value_selector=['1795700000011','images']),
         dict(variable='text', value_selector=['1795700000012','text'])],
-        outputs={k: dict(type='string', children=None) for k in ('selection','url_1','url_2','url_3')})
+        outputs={k: dict(type='string', children=None) for k in ('selection','url_1','url_2','url_3','url_4','url_5','url_6')})
     code_tpl['position'] = dict(x=render_pos['x']-300, y=render_pos['y']+250); code_tpl['positionAbsolute'] = dict(code_tpl['position'])
     graph['nodes'].append(code_tpl); nodes['1795700000015'] = code_tpl['data']
     graph['edges'].append(edge('1795700000012','1795700000015','llm','code'))
     rv = nodes['1795700000013']['variables'] = [dict(variable='plan', value_selector=['1795700000007','plan']),
         dict(variable='selection', value_selector=['1795700000015','selection']),
         dict(variable='image_diagnostics', value_selector=['1795700000011','image_diagnostics'])]
-    for i in (1,2,3):
-        nid = str(1795700000015+i)
+    graph['nodes'] = [n for n in graph['nodes'] if n['id'] not in ('1795700000051','1795700000052','1795700000053')]
+    for i in (1,2,3,4,5,6):
+        nid = str(1795700000015+i) if i <= 3 else str(1795700000050+i-3)
         node = copy.deepcopy(template)
         node['id'] = nid
-        node['position'] = dict(x=render_pos['x']-150, y=render_pos['y']+250+i*150); node['positionAbsolute'] = dict(node['position'])
+        node['position'] = dict(x=render_pos['x']-150 + (150 if i > 3 else 0), y=render_pos['y']+250+((i-1)%3+1)*150); node['positionAbsolute'] = dict(node['position'])
         node['data'].update(title=f'Check image URL {i}', method='get', url='{{#1795700000015.url_'+str(i)+'#}}',
             headers='Range:bytes=0-2047\nAccept:image/*', params='', body=dict(type='none', data=[]),
             timeout=dict(connect=5, read=10, write=5, max_connect_timeout=0, max_read_timeout=0, max_write_timeout=0))
         graph['nodes'].append(node); nodes[nid] = node['data']
-        graph['edges'] += [edge('1795700000015',nid,'code','http-request'), edge(nid,'1795700000013','http-request','code')]
+        graph['edges'] = [e for e in graph['edges'] if nid not in (e['source'], e['target'])] + [edge('1795700000015',nid,'code','http-request'), edge(nid,'1795700000013','http-request','code')]
         rv += [dict(variable=f'status_{i}', value_selector=[nid,'status_code']), dict(variable=f'headers_{i}', value_selector=[nid,'headers'])]
     common = (ROOT/'nodes/common.py').read_text(encoding='utf-8')
     for nid, name in CODE_NODES.items():
@@ -126,7 +127,7 @@ Attraction and event sources: {{#1795700000005.sources_2#}}'''
     topup['data']['prompt_template'][1]['text'] += (
         '\n\nAlready proposed (do not repeat any of these places): {{#1795700000006.text#}}\n'
         'Return ONLY additional attraction candidates that are not in that list, in the same JSON format, '
-        'at least 10 if the sources name that many. Return {"candidates":[]} if there are none.')
+        'at least 15 if the sources name that many. Return {"candidates":[]} if there are none.')
     for t in topup['data']['prompt_template']:
         t['id'] = str(uuid.uuid5(uuid.NAMESPACE_URL, 'topup-' + t['role']))
     graph['nodes'] = [n for n in graph['nodes'] if n['id'] != '1795700000041'] + [topup]

@@ -155,3 +155,4 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Rejections: 3 were places no source names (correct); 1 duplicate AIE with a truncated date excerpt; 2 bugs: sentence split at "St." (Ruins of St. Paul's) and an invented venue for Macau Tower. Both fixed + test.
 - Plan step re-run on the saved inputs (no searches): 18 accepted, the remaining 4 rejections are correct.
 - Remaining gap: gpt-4o-mini proposes about 22 places, 3 of them unsupported, so 20 accepted is borderline; image target not met.
+- Images: each of the 3 stops now gets a backup image URL (3 extra HTTP checks), so one blocked host no longer loses the image. Top-up asks for 15 more places. 73/73 + 26/26, replay 20/20.

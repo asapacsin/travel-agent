@@ -69,6 +69,20 @@ class WorkflowChecks(unittest.TestCase):
         self.assertEqual(len(completed),len(APP['workflow']['graph']['nodes']))
         (ROOT/'reports/engine-happy-path.json').write_text(json.dumps(trace,indent=2),encoding='utf-8')
 
+    def test_blocked_image_falls_back_to_backup_url(self):
+        f=fixture(); imgs=f['image_body']['images']
+        f['image_body']={'images':imgs+[dict(url=a['url'].replace('.jpg','-b.jpg'),description=a['description']) for a in imgs]}
+        out,_=run(APP,dict(f,broken_images=[imgs[0]['url']]))
+        r=json.loads(out['quality_report'])
+        self.assertEqual(r['matched_image_urls'],3)
+        self.assertTrue(r['visual_target_met'])
+        self.assertTrue(any(c['url']==imgs[0]['url'] and not c['accessible'] for c in r['image_checks']))
+
+    def test_blocked_image_without_backup_still_fails_visual_target(self):
+        f=fixture()
+        out,_=run(APP,dict(f,broken_images=[f['image_body']['images'][0]['url']]))
+        self.assertFalse(json.loads(out['quality_report'])['visual_target_met'])
+
     def test_one_day_target_scales(self):
         out,_ = run(APP,fixture(1),dict(DEFAULT_INPUT,end_date='2026-12-05'))
         r = json.loads(out['quality_report'])

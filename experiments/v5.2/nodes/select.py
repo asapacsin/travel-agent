@@ -23,7 +23,20 @@ def main(plan: str, images: str, text: str) -> dict:
         label = 'venue reference photo' if not c['required_event'] else 'event/venue reference photo (edition and date not proven by the image)'
         accepted.append(dict(candidate_id=cid, image_id=a['id'], url=a['url'], description=a['description'][:300], label=label))
         used.add(a['url'])
-    out = {'selection': json.dumps(dict(accepted=accepted[:3], notes=notes), ensure_ascii=False)}
+    accepted = accepted[:3]
+    # Backup per stop (slot i+3 belongs to stop i): another searched image naming the same stop, used if the first URL is blocked.
+    backups = []
+    for a0 in accepted:
+        c = scheduled[a0['candidate_id']]
+        alt = next((a for a in im.values() if a['candidate_id'] == c['id'] and a['url'] not in used and any(
+            norm(s) and (norm(s) in norm(a['description']) or mentions(a['description'], s)) for s in (c['name'], c['venue']))), None)
+        if alt:
+            used.add(alt['url'])
+            backups.append(dict(a0, image_id=alt['id'], url=alt['url'], description=alt['description'][:300], backup=True))
+        else:
+            backups.append(dict(a0, backup=True))   # no alternative: re-check the same URL
+    out = {'selection': json.dumps(dict(accepted=accepted, backups=backups, notes=notes), ensure_ascii=False)}
     for i in range(3):
         out[f'url_{i+1}'] = accepted[i]['url'] if i < len(accepted) else ''
+        out[f'url_{i+4}'] = backups[i]['url'] if i < len(backups) else ''
     return out
