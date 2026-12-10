@@ -16,6 +16,7 @@ import yaml
 
 from graphon.dsl import loads, inspect
 from graphon.http import HttpResponse
+from graphon.variables.segments import ArrayFileSegment
 from graphon.engine_events.graph import GraphRunSucceededEvent, GraphRunPartialSucceededEvent
 from graphon.model_runtime.entities.common_entities import I18nObject
 from graphon.model_runtime.entities.llm_entities import LLMResult, LLMUsage
@@ -24,7 +25,7 @@ from graphon.model_runtime.entities.model_entities import AIModelEntity, FetchFr
 
 ROOT = Path(__file__).resolve().parent
 IDS = {'prepare':'1795700000001','normalize':'1795700000005','plan':'1795700000007',
-       'images':'1795700000011','render':'1795700000013'}
+       'images':'1795700000011','select':'1795700000015','render':'1795700000013'}
 DEFAULT_INPUT = dict(city='Macau', start_date='2026-12-05', end_date='2026-12-06', interests='AI, exhibitions')
 
 
@@ -72,7 +73,18 @@ class ModelAdapter:
         if self.scenario.get('model_failure'):
             raise ValueError('Simulated model unavailable')
         if extraction:
-            answer = self.scenario.get('model_text', json.dumps({'candidates':self.scenario.get('candidates', [])}))
+            rows = copy.deepcopy(self.scenario.get('candidates', []))
+            if any(isinstance(r, dict) and '_url' in r for r in rows):
+                # Parallel searches finish in any order, so fixtures cite sources by URL; resolve to this run's IDs.
+                ids = {}
+                for line in str(prompt_messages[-1].content).splitlines():
+                    if 'sources:' in line:
+                        for s in json.loads(line.split('sources:', 1)[1]):
+                            ids[s['url']] = s['id']
+                for r in rows:
+                    if isinstance(r, dict) and '_url' in r:
+                        r['source_id'] = ids.get(r.pop('_url'), 'missing')
+            answer = self.scenario.get('model_text', json.dumps({'candidates': rows}, ensure_ascii=False))
         else:
             user = str(prompt_messages[-1].content)
             plan_text, image_text = user.split('Images:',1)
@@ -101,7 +113,17 @@ class SearchAdapter:
     def unsupported(self, *args, **kwargs):
         raise AssertionError('Unexpected HTTP method')
 
-    get = head = put = delete = patch = unsupported
+    head = put = delete = patch = unsupported
+
+    def get(self, url, max_retries=0, **kwargs):
+        # Image URL accessibility check: only the first bytes are requested.
+        assert kwargs['headers'].get('Range') == 'bytes=0-2047', kwargs['headers']
+        broken = self.scenario.get('broken_images', ())
+        if broken == 'all' or url in broken:
+            return HttpResponse(status_code=404, headers={'Content-Type':'text/html'}, content=b'not found')
+        if url in self.scenario.get('html_images', ()):
+            return HttpResponse(status_code=200, headers={'Content-Type':'text/html'}, content=b'<html></html>')
+        return HttpResponse(status_code=206, headers={'Content-Type':'image/jpeg'}, content=bytes([255, 216, 255]))
 
     def post(self, url, max_retries=0, **kwargs):
         assert url == 'https://api.tavily.com/search'
@@ -117,6 +139,9 @@ class SearchAdapter:
         if self.scenario.get('timeout'):
             raise ConnectionError('Simulated timeout')
         response = self.scenario.get('image_body' if is_image else 'search_body', {})
+        if is_image and self.scenario.get('images_by_query') and isinstance(response, dict):
+            # Like the real API, an image search returns images for the queried stop, not one global list.
+            response = {'images': [x for x in response.get('images', []) if x['description'].split(' at ')[0] in request['query']]}
         if not is_image and 'search_bodies' in self.scenario:
             with self.lock:
                 i = self.scenario.get('_search_index', 0)
@@ -137,6 +162,9 @@ def run(app, scenario, inputs=None):
         stack.enter_context(patch('graphon.dsl.node_factory.SandboxCodeExecutor', LocalExecutor))
         stack.enter_context(patch('graphon.dsl.node_factory.SlimLLM', lambda **kw: ModelAdapter(scenario, **kw)))
         stack.enter_context(patch('graphon.nodes.http_request.node.HttpxHttpClient', lambda: SearchAdapter(scenario)))
+        # Dify stores binary responses as tool files; this adapter has no file store, so image bytes are discarded.
+        stack.enter_context(patch('graphon.nodes.http_request.node.HttpRequestNode.extract_files',
+                                  lambda self, url, response: ArrayFileSegment(value=[])))
         engine = loads(text, start_inputs=inputs or DEFAULT_INPUT, workers=3,
             credentials={'model_credentials':[{'vendor':'openai', 'values':{'openai_api_key':'simulation-only'}}]})
         events = list(engine.run())
@@ -170,7 +198,7 @@ def fixture(days=2):
 
 
 if __name__ == '__main__':
-    app = yaml.safe_load((ROOT/'dist/trip-planner-v5.1.yaml').read_text(encoding='utf-8'))
+    app = yaml.safe_load((ROOT/'dist/trip-planner-v5.2.yaml').read_text(encoding='utf-8'))
     output, trace = run(app, fixture())
     dest = ROOT/'reports'
     dest.mkdir(exist_ok=True)

@@ -26,8 +26,28 @@ def plan_for(app, rows=None, sources=None, context=None, **kw):
 
 
 class WorkflowChecks(unittest.TestCase):
+    def test_word_export_receives_the_rendered_guide_and_returns_files(self):
+        from graphon.dsl import inspect
+        path = ROOT/'dist/trip-planner-v5.2-word.yaml'
+        inspect(path.read_text(encoding='utf-8'))
+        with zipfile.ZipFile(path.with_suffix('.ifpkg')) as package:
+            self.assertEqual(package.read('app.yaml'), path.read_bytes())
+        app = yaml.safe_load(path.read_text(encoding='utf-8'))
+        graph = app['workflow']['graph']
+        tool = next(n for n in graph['nodes'] if n['data'].get('tool_name') == 'md_to_docx')
+        end = next(n for n in graph['nodes'] if n['data']['type'] == 'end')
+        outputs = {item['variable']: item for item in end['data']['outputs']}
+        renderer, field = outputs['text']['value_selector']
+        self.assertEqual(tool['data']['tool_parameters']['md_text']['value'], '{{#'+renderer+'.'+field+'#}}')
+        self.assertEqual(outputs['word_document']['value_selector'], [tool['id'], 'files'])
+        self.assertEqual(outputs['word_document']['value_type'], 'array[file]')
+        edges = {(e['source'],e['target']) for e in graph['edges']}
+        self.assertTrue({(renderer,tool['id']), (tool['id'],end['id'])} <= edges)
+        self.assertIn(tool['data']['plugin_unique_identifier'],
+                      [d['value']['marketplace_plugin_unique_identifier'] for d in app['dependencies']])
+
     def test_package_integrity_and_no_secret(self):
-        with zipfile.ZipFile(ROOT/'dist/trip-planner-v5.1.ifpkg') as z:
+        with zipfile.ZipFile(ROOT/'dist/trip-planner-v5.2.ifpkg') as z:
             manifest = yaml.safe_load(z.read('manifest.yaml'))
             app = z.read('app.yaml')
             self.assertEqual(set(z.namelist()), {'manifest.yaml','app.yaml'})
@@ -44,8 +64,9 @@ class WorkflowChecks(unittest.TestCase):
         self.assertEqual(r['matched_image_urls'],3)
         self.assertTrue(r['visual_target_met'])
         self.assertTrue(r['complete'])
+        self.assertTrue(all(c['accessible'] for c in r['image_checks']))
         completed = {e['node_id'] for e in trace if e['event']=='NodeRunSucceededEvent'}
-        self.assertEqual(len(completed),15)
+        self.assertEqual(len(completed),28)
         (ROOT/'reports/engine-happy-path.json').write_text(json.dumps(trace,indent=2),encoding='utf-8')
 
     def test_one_day_target_scales(self):
@@ -222,7 +243,7 @@ class WorkflowChecks(unittest.TestCase):
         rows[0]['evidence'] += ' <script>alert(1)</script> [click](javascript:alert(1))'
         sources=[dict(id=f'S{i+1}',url=f'https://fixture.example/{i}',title=r['name'],text=r['evidence']+' '+r['date_evidence']) for i,r in enumerate(rows)]
         p=plan_for(APP,rows,sources)
-        out=code(APP,'render',plan=json.dumps(p),images='[]',text='{"matches":[]}')
+        out=code(APP,'render',plan=json.dumps(p),selection='{"accepted":[]}')
         self.assertNotIn('<script>',out['itinerary'])
         self.assertNotIn('[click](javascript:',out['itinerary'])
 
@@ -233,7 +254,10 @@ class WorkflowChecks(unittest.TestCase):
 
     def test_cross_month_query_has_full_dates(self):
         result=code(APP,'prepare',city='Macau',start_date='2026-12-30',end_date='2027-01-03',interests='art')
-        for i in range(1,4):
+        ctx=json.loads(result['context'])
+        dated=[i for i,r in enumerate(ctx['roles'],1) if r in ('events','advisory')]
+        self.assertTrue(dated)
+        for i in dated:
             self.assertIn('2027-01-03',json.loads(result[f'body_{i}'])['query'])
 
     def test_seven_day_coverage_requires_twenty_one(self):
@@ -241,12 +265,15 @@ class WorkflowChecks(unittest.TestCase):
         r=json.loads(out['quality_report'])
         self.assertEqual(r['target_stops'],21)
         self.assertFalse(r['complete'])
-        self.assertFalse(r['visual_target_met'])
+        # SPEC section 8: coverage has its own flag; visual_target_met covers images and required events only.
+        self.assertFalse(r['coverage_met'])
+        self.assertIn('Days below the stop target', ' '.join(r['warnings']))
 
 
 if __name__=='__main__':
     (ROOT/'reports').mkdir(exist_ok=True)
-    suite=unittest.defaultTestLoader.loadTestsFromTestCase(WorkflowChecks)
+    from test_spec_cases import SpecRegressionChecks
+    suite=unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(WorkflowChecks),unittest.defaultTestLoader.loadTestsFromTestCase(SpecRegressionChecks)])
     result=unittest.TextTestRunner(verbosity=2).run(suite)
     summary=dict(tests=result.testsRun,failures=len(result.failures),errors=len(result.errors),successful=result.wasSuccessful(),
         engine='graphon',commit='4fa22141774dff80e90e4dfa98ea3e6fbf0421bb',dify_reference='1.19.0',

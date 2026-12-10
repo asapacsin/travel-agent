@@ -1,0 +1,42 @@
+RECORDED SEARCH REPLAY. Model extraction is a manually supplied fixture; source truth and current availability are not verified.
+
+# Macau · trip guide
+**2026-12-05 → 2026-12-06** · Status: **PARTIAL — see notices**
+
+## Required events
+
+- None requested
+
+Suggested times allow 30 minutes of local transport between stops plus lunch (12:00–13:00) and dinner (18:00–19:00) breaks. These are planning estimates, not live routes. Descriptions are source excerpts; photos are reference images whose URLs were checked to return image content, but whose pixels were not inspected.
+
+**Notices:**
+- Days below the stop target \(insufficient accepted evidence or capacity\): 2026-12-05 \(2/3\), 2026-12-06 \(0/3\)
+- Image target not met: 0 accessible, candidate-specific reference image\(s\) of 3.
+
+## Saturday, 05 December 2026 · Macau · 2/3 stops
+
+### Macau Food Festival 2026
+**09:00–10:15 · Sai Van Lake Square · Macau**
+*Event · Opening hours not verified*
+
+Festival dates and route  \# Macau Food Festival 2026: 2026-11-20 to 2026-12-06, at Sai Van Lake Square  The festival is not in Senado Square: it is held south of it at Sai Van Lake Square, in front of Macau Tower, organised by the Macau Restaurant Merchants Union. From Senado Square it is a 1,706 m walk, about 23 minutes.  Announced by the organiser on its official Instagram. Not yet on the Macao Government Tourism Office events page as of 27 Oct 2026. Entry fee not stated.  26th edition · Macau time  2026-11-20 to 2026-12-06  \#\# Pick a day  20
+
+Admission/registration not confirmed by the cited source; check with the organiser or venue.
+
+[Event / venue source](<https://senadosquaremacau.com/en/tools/macau-food-festival>)
+
+### FEEEEL MACAU 2026 AI × Design Poster Exhibition
+**10:45–12:00 · Riverside · Macau**
+*Event · Opening hours not verified*
+
+Home New thread Search Messages Activity Profile Insights Log in More Thread 47 views ad518\\\_com Design Threads 11/23/26 FEEEEL MACAU 2026 AI × Design Poster Exhibition Dates: December 1–31, 2026 Opening Hours: 09:30–19:00 Venue: Riverside, 291 Rua do Almirante Sérgio, Macau \(next to Barra Bus Terminal\) Free Admission Log in or sign up for Threads See what people are talking about and join the conversation. Log in with username instead Home New thread Search Messages Activity Profile Insights Log in More Thread 47 views ad518\\\_com Design Thread
+
+Admission/registration not confirmed by the cited source; check with the organiser or venue.
+
+[Event / venue source](<https://www.threads.com/@ad518_com/post/DgGwghTidcr/feeeel-macau-ai-design-poster-exhibition-dates-december-opening-hours-venue>)
+
+## Sunday, 06 December 2026 · Macau · 0/3 stops
+
+No source-backed stop could be assigned for this date.
+
+**Coverage:** 2/6 stops · cities Macau · 0 accessible reference images.

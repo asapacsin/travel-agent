@@ -1,8 +1,77 @@
 # Workflow checkpoint — 2026-12-04
 
-Status: **NOT_READY — primary trip acceptance failed; V5.2 work in progress.**
+## Saved progress — 2026-12-10
 
-The user requested saving the current progress and specification, then pushing the checkpoint to remote `main`. Development and the pending model-bridge run were stopped at that boundary. This checkpoint is not a completed travel plan or a production-ready release.
+The current acceptance case and implementation updates are recorded in `SPEC.md`
+and `experiments/v5.2/`. The current exports include both the text workflow and
+the Word-output variant (`trip-planner-v5.2-word.yaml` / `.ifpkg`). The updated
+workflow adds unprompted city event discovery, client-time-aware same-day
+scheduling, broader bilingual image-name matching, and a Word file output node.
+
+**This checkpoint is not acceptance complete.** The December 10 live replay in
+`reports/trip-2026-12-10-workflow-test/` is an earlier diagnostic result (10/20
+stops, one image, `complete=false`) and must not be presented as a successful
+run of the current code. A later replay of the current code was awaiting the
+model bridge when work paused; it has no final output and is not counted as a
+pass. Native Dify import and unattended provider runs remain unverified. Private
+run caches, credentials, and generated user-specific trip documents are not part
+of this checkpoint commit.
+
+Status: **NOT_READY for release. V5.2 passes L1 (56/56) and a live L2 replay of the benchmark; L3 (native Dify) and L4 (unattended gpt-4o-mini runs) NOT_RUN.**
+
+Correction: an earlier version of this file said the checkpoint had been pushed to remote `main`. It was not. The repository had no commits when it was reviewed on 2026-12-04.
+
+## V5.2 update — 2026-12-04 (later session)
+
+The V5.2 workflow in `experiments/v5.2/` was finished against SPEC sections 2–8 and its tests were reconciled. `experiments/v5.2/README.md` has the full description. Summary:
+
+- 26-node graph. Exports: `dist/trip-planner-v5.2.yaml` (sha256 `43c6a4a6…ce20`) and `.ifpkg` (sha256 `24a3cbe4…ad77`). No secrets in either.
+- Fixed items from the "known unfinished work" list:
+  - Equal-prefix truncation is replaced by requirement-aware passage selection, with retention diagnostics and two output strings of ≤65k characters each.
+  - Required events are matched through an explicit alias map across scripts and checked against the event's city.
+  - Required-event status is tracked as requested, found, evidence-verified or scheduled, with reasons.
+  - Evening events without published hours are no longer placed in a guessed slot.
+  - Weekly closures are enforced.
+  - City blocks are chosen so required events fit. The transfer day reserves time and its reduced target is reported as a deviation. Meal breaks are scheduled.
+  - Image URLs are fetched to check the status and `image/*` type. Wrong-city and stock images are rejected.
+  - Flags are separate (`execution_succeeded`, `requirements_met`, `coverage_met`, `visual_target_met`, `complete`), and warnings are final before rendering.
+  - Cross-month and cross-year English date ranges are parsed.
+  - Natural-language relative dates are resolved from an explicit `client_date`.
+  - Traffic and marathon advisories are retrieved by their own search.
+- **54/54 checks pass** on the pinned Graphon engine with deterministic adapters (36 legacy, 18 new SPEC section 10 cases). One legacy assertion changed: a 6/21-stop week is now asserted through `coverage_met=false`, because the spec separates coverage from `visual_target_met`.
+- **Simulated benchmark** (fixture sources and a deterministic model, **not live**):
+  - 20/20 stops: 6 days × 3, plus 2 on the 12-08 transfer day.
+  - Both cities covered. AIE runs 13:00–16:00 on 12-05 in Zhuhai; 光影節 at 19:00 on 12-08 in Macau.
+  - 3 checked images; `complete=true`.
+  - Files: `experiments/v5.2/reports/benchmark-simulated-itinerary.md` and `benchmark-simulated-quality.json`.
+- **Not done:**
+  - No live L2 replay of V5.2 with the new code. The earlier interrupted retrieval predates these changes.
+  - No native Dify import (L3) and no unattended `gpt-4o-mini` runs (L4). This machine has no Dify/Docker, no OpenAI key and no runtime Tavily variable.
+  - The real 2026 AIE and 光影節 programmes have not been independently checked, and AIE has no verified alias.
+  - Latency and cost have not been measured.
+
+## V5.2 live L2 replay — 2026-12-04
+
+Run through the real pinned engine with live Tavily search. The two model nodes were answered by the current assistant through the labelled file bridge (not `gpt-4o-mini`). Every extraction excerpt was sliced verbatim from the retrieved sources.
+
+- **First run** found a bug: when the plan output neared the 70k size guard, candidates were dropped without any warning (A-Ma Temple and the NAPE waterfront). It also showed out-of-date advisories. Result: 18/20 stops, honestly `complete=false`.
+  - Fix: diagnostics are compacted before anything is dropped, and any drop is now reported as a warning.
+  - Fix: advisories must name a trip date and a trip city, or the border/bridge.
+  - Two regression tests were added.
+- **Re-run on the fixed build:** `complete=true`.
+  - 20/20 stops: 6 days × 3, plus 2 on the 12-08 transfer day.
+  - AIE on 12-05 (public day) at the Zhuhai International Convention and Exhibition Center. The live sources give AIE 2026 as 3–5 December.
+  - 光影節 on 12-08 at 19:00 in the source-backed 18:00–22:00 window. The live government source gives 2026-12-05 to 2027-01-10.
+  - Both cities covered; 3 images returned HTTP 206 with an image content type; no warnings.
+  - Sanitized evidence: `reports/case-2026-12-05/v5.2-live/`.
+- The re-run used an export built before the advisory city filter, so it showed one irrelevant Hong Kong road notice. The current exports include that filter: yaml sha256 `852bd649…2eb15`, ifpkg sha256 `d3292f21…11e8b`.
+- **Remaining gaps:**
+  - AIE hours were not found in the retained evidence, so they are labelled unverified.
+  - No source on Macau marathon road closures for the trip dates was retrieved.
+  - Image pixels were not inspected.
+  - L3/L4 need a Dify server, the OpenAI plugin and a runtime Tavily variable, none of which exist on this machine.
+
+## Earlier checkpoint text (V5.1 baseline and the interrupted V5.2 run)
 
 ## Saved baseline: V5.1
 

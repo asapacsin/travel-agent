@@ -18,6 +18,7 @@ import yaml
 import truststore
 from graphon.dsl import loads
 from graphon.http import HttpxHttpClient, HttpResponse
+from graphon.variables.segments import ArrayFileSegment
 from graphon.engine_events.graph import GraphRunSucceededEvent, GraphRunPartialSucceededEvent
 from graphon.model_runtime.entities.llm_entities import LLMResult, LLMUsage
 from graphon.model_runtime.entities.message_entities import AssistantPromptMessage
@@ -93,6 +94,8 @@ def main():
         stack.enter_context(patch('graphon.dsl.node_factory.SandboxCodeExecutor',CapturedExecutor))
         stack.enter_context(patch('graphon.dsl.node_factory.SlimLLM',Bridge))
         stack.enter_context(patch('graphon.nodes.http_request.node.HttpxHttpClient',LiveSearch))
+        # Image URL checks fetch 2 KB; there is no Dify file store here, so the bytes are discarded after the status/type check.
+        stack.enter_context(patch('graphon.nodes.http_request.node.HttpRequestNode.extract_files',lambda self,url,response:ArrayFileSegment(value=[])))
         engine=loads(yaml.safe_dump(app,allow_unicode=True,sort_keys=False),start_inputs=inputs,workers=3,
             credentials={'model_credentials':[{'vendor':'openai','values':{'openai_api_key':'model-bridge-no-live-openai-key'}}]})
         events=list(engine.run())

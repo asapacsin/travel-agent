@@ -1,72 +1,122 @@
-def main(plan: str, images: str, text: str, image_diagnostics: str = '[]') -> dict:
+def image_ok(status, headers):
+    try:
+        status = int(status or 0)
+    except (TypeError, ValueError):
+        status = 0
+    h = {str(k).lower(): str(v) for k, v in (headers or {}).items()} if isinstance(headers, dict) else {}
+    ctype = h.get('content-type', '')
+    return status in (200, 206) and ctype.lower().startswith('image/'), status, ctype
+
+
+def main(plan: str, selection: str = '{}', image_diagnostics: str = '{}', status_1=0, status_2=0, status_3=0,
+         headers_1=None, headers_2=None, headers_3=None) -> dict:
     p = json.loads(plan)
-    im = {x['id']: x for x in json.loads(images)}
-    scheduled = {c['id']: c for c in p['scheduled']}
-    accepted, used = {}, set()
-    obj = parse_json(text, None)
-    selections = obj.get('matches', []) if isinstance(obj, dict) else []
-    warnings = list(p.get('warnings', [])) + parse_json(image_diagnostics, [])
-    if not isinstance(obj, dict) or 'matches' not in obj:
-        warnings.append('Image matching failed or returned invalid JSON; no images accepted.')
-    if not isinstance(selections, list):
-        selections = []
-        warnings.append('Image matching returned invalid data; no images accepted.')
-    for x in selections[:100]:
-        if not isinstance(x, dict):
-            continue
-        if not isinstance(x.get('image_id'), str) or not isinstance(x.get('candidate_id'), str):
-            continue
-        a = im.get(x.get('image_id'))
-        cid = x.get('candidate_id')
-        c = scheduled.get(cid)
-        if not a or not c or a['candidate_id'] != cid or cid in accepted or a['url'] in used:
-            continue
-        # A model-selected ID alone is insufficient. Require an actual target name in the description.
-        if not any(norm(s) and norm(s) in norm(a['description']) for s in (c['name'], c['venue'])):
-            continue
-        # Search descriptions cannot establish an event edition or date.
-        label = 'reference photo'
-        accepted[cid] = (a, label)
-        used.add(a['url'])
+    sel = parse_json(selection, {}) or {}
+    diag = parse_json(image_diagnostics, {}) or {}
+    if isinstance(diag, list):
+        diag = dict(errors=diag)
     ctx = p['context']
-    lines = [f"# {md(ctx['city'])} · trip guide", f"**{ctx['start']} → {ctx['end']}**", '',
-        'Suggested times include a 30-minute transfer allowance. Confirm actual routes, hours, admission, and availability with the venue. Descriptions below are source excerpts. Photos are unverified reference images.', '']
+    warnings = list(p.get('warnings', [])) + list(diag.get('errors', [])) + list(sel.get('notes', []))
+    # Image accessibility: each selected URL was fetched (first bytes only) by its own HTTP node.
+    checks, accepted = [], {}
+    for i, a in enumerate((sel.get('accepted') or [])[:3]):
+        ok, status, ctype = image_ok((status_1, status_2, status_3)[i], (headers_1, headers_2, headers_3)[i])
+        checks.append(dict(candidate_id=a['candidate_id'], url=a['url'], http_status=status, content_type=ctype, accessible=ok))
+        if ok:
+            accepted[a['candidate_id']] = a
+        else:
+            warnings.append(f"Image for {a['candidate_id']} rejected: URL did not return image content (HTTP {status}, {ctype or 'no content type'}).")
+    sched = p['scheduled']
+    days = p['days']
+    target_by_day = p.get('target_by_day') or {d: 3 for d in days}
+    by_day = {d: sum(c['visit_date'] == d for c in sched) for d in days}
+    req = p.get('required_status', {})
+    requirements_met = all(v['status'] == 'scheduled' for v in req.values())
+    event_target = ctx.get('event_target', 0)
+    event_count = sum(c['kind'] == 'event' for c in sched)
+    events_met = event_count >= event_target
+    if not events_met:
+        warnings.append(f'Current event target not met: {event_count}/{event_target} dated events scheduled.')
+    cities = ctx.get('cities') or [ctx['city']]
+    cities_covered = sorted({c['city'] for c in sched})
+    coverage_met = all(by_day[d] >= target_by_day[d] for d in days) and set(cities) <= set(cities_covered)
+    target_stops = sum(target_by_day.values())
+    n = len(sched)
+    distinct_images = len({a['url'] for a in accepted.values()})
+    visual_target_met = requirements_met and distinct_images >= min(3, n) and n > 0
+    blocking = [w for w in warnings if w.startswith('REQUIRED EVENT')]
+    complete = requirements_met and coverage_met and events_met and not blocking
+    deviations = list(p.get('target_notes', []))
+    if p.get('transfer'):
+        t = p['transfer']
+        deviations.append(f"{t['date']}: target 2 stops instead of 3 because {t['reserved']} is reserved for the {t['from_city']} → {t['to_city']} transfer.")
+    short = [d for d in days if by_day[d] < target_by_day[d]]
+    if short:
+        warnings.append('Days below the stop target (insufficient accepted evidence or capacity): ' + ', '.join(f'{d} ({by_day[d]}/{target_by_day[d]})' for d in short))
+    if set(cities) - set(cities_covered):
+        warnings.append('No accepted stops in: ' + ', '.join(sorted(set(cities) - set(cities_covered))))
+    if distinct_images < 3:
+        warnings.append(f'Image target not met: {distinct_images} accessible, candidate-specific reference image(s) of 3.')
+    # ---- Render (all warnings are final before this point) ----
+    status_word = 'COMPLETE' if complete else 'PARTIAL — see notices'
+    lines = [f"# {md(ctx['city'])} · trip guide", f"**{ctx['start']} → {ctx['end']}** · Status: **{status_word}**", '']
+    if ctx.get('resolution_note'):
+        lines += [f"*{md(ctx['resolution_note'])}*", '']
+    lines += ['## Required events', '']
+    for r, v in req.items():
+        mark = '✅ scheduled' if v['status'] == 'scheduled' else f"❌ NOT scheduled ({v['status']})"
+        lines.append(f'- **{md(r)}** — {mark}' + ('' if v['status'] == 'scheduled' else ' — ' + md('; '.join(dict.fromkeys(v['reasons']))[:300])))
+    if not req:
+        lines.append('- None requested')
+    lines += ['', 'Suggested times allow 30 minutes of local transport between stops plus lunch (12:00–13:00) and dinner (18:00–19:00) breaks. These are planning estimates, not live routes. Descriptions are source excerpts; photos are reference images whose URLs were checked to return image content, but whose pixels were not inspected.', '']
+    if p.get('transfer'):
+        t = p['transfer']
+        lines += [f"**City transfer:** {t['date']} {t['reserved']} — {md(t['from_city'])} → {md(t['to_city'])}. {md(t['basis'])}", '']
+    if p.get('advisories'):
+        lines += ['**Transport advisories found (check before travelling):**'] + [f"- {md(a['excerpt'][:240])} ([source](<{a['url']}>))" for a in p['advisories']] + ['']
     if warnings:
-        lines += ['**Retrieval / processing notices:**'] + [f'- {md(w)}' for w in warnings] + ['']
-    for d in p['days']:
-        lines += ['---', f"## {date.fromisoformat(d):%A, %d %B %Y} · {md(p.get('city_days',{}).get(d,''))}", '']
-        group = [c for c in p['scheduled'] if c['visit_date'] == d]
+        lines += ['**Notices:**'] + [f'- {md(w)}' for w in warnings] + ['']
+    if deviations:
+        lines += ['**Pace and coverage adjustments:**'] + [f'- {md(d)}' for d in deviations] + ['']
+    for d in days:
+        lines += [f"## {date.fromisoformat(d):%A, %d %B %Y} · {md(p.get('city_days', {}).get(d, ''))} · {by_day[d]}/{target_by_day[d]} stops", '']
+        group = [c for c in sched if c['visit_date'] == d]
+        if p.get('transfer') and p['transfer']['date'] == d:
+            lines += [f"**{p['transfer']['reserved']} · Transfer to {md(p['transfer']['to_city'])}** (check-out, border crossing, luggage, check-in)", '']
         if not group:
-            lines += ['No source-backed stop could be assigned for this date.', '']
+            lines += [('Arrival and rest day; no timed activity is planned.' if target_by_day[d] == 0 else 'No source-backed stop could be assigned for this date.'), '']
         for c in group:
-            lines += [f"### {md(c['name'])}", f"**{c['visit_time']} · {md(c['venue'])}**", f"*{c['kind'].capitalize()} · {c['duration_minutes']} minutes*", '']
+            end_t = minutes(c['visit_time']) + c['duration_minutes']
+            tag = ' · ⭐ required event' if c['required_event'] else ''
+            lines += [f"### {md(c['name'])}", f"**{c['visit_time']}–{end_t//60:02}:{end_t%60:02} · {md(c['venue'])} · {md(c['city'])}**{tag}",
+                      f"*{c['kind'].capitalize()} · {md(c['hours_label'])}*", '']
             if c['id'] in accepted:
-                a, label = accepted[c['id']]
-                lines += [f"![{md(c['name'])} — {label}](<{a['url']}>)", f"*Reference photo — {md(a['description'][:140])}*", '']
+                a = accepted[c['id']]
+                lines += [f"![{md(c['name'])} — {a['label']}](<{a['url']}>)", f"*{md(a['label'])} — {md(a['description'][:140])}*", '']
             lines += [md(c['description']), '', md(c['notes']), '', f"[Event / venue source](<{c['source_url']}>)", '']
-    n = len(p['scheduled'])
-    by_day = {d: sum(c['visit_date'] == d for c in p['scheduled']) for d in p['days']}
-    unscheduled = [c['id'] for c in p['candidates'] if c['id'] not in scheduled]
-    required=ctx.get('required_events',[])
-    required_status={r:any(c.get('required_event')==r for c in p['scheduled']) for r in required}
-    if any(not v for v in required_status.values()):
-        warnings.append('Some required events could not be verified and scheduled: '+', '.join(k for k,v in required_status.items() if not v))
-    report = dict(candidates=len(p['candidates']), scheduled=n, events=sum(c['kind']=='event' for c in p['scheduled']),
-        stops_by_day=by_day, days_covered=sum(v > 0 for v in by_day.values()),
-        event_days=len({c['visit_date'] for c in p['scheduled'] if c['kind']=='event'}), matched_image_urls=len(accepted),
-        description_count=n, source_domains=len({urlparse(c['source_url']).hostname for c in p['scheduled']}),
-        rejected=p['rejected'], unscheduled_candidate_ids=unscheduled, warnings=warnings,
-        image_accessibility='not checked', image_identity='name checked against search description; pixels not verified',
-        date_interpretation='explicit ISO, Chinese full dates, or supported full English month dates independently parsed; ambiguous dates rejected',
-        description_type='exact source excerpts; truth of the web source not independently verified',
-        opening_hours_verified=sum(c['hours_verified'] for c in p['scheduled']),
-        target_stops=3*len(p['days']), visual_target_met=all(v == 3 for v in by_day.values()) and len(accepted) >= min(3, n),
-        required_events=required_status, city_days=p.get('city_days',{}),
-        cities_covered=sorted({c.get('city',ctx['city']) for c in p['scheduled']}),
-        cross_border_transfer='City blocks require a hotel/luggage transfer; no transport booking or real-time route verification performed',
-        complete=all(v == 3 for v in by_day.values()) and all(required_status.values()), search_diagnostics=p.get('search_diagnostics', {}))
-    if not report['complete']:
-        lines += ['---', '**Partial itinerary:** there was insufficient accepted evidence or schedule capacity for three distinct stops per day.', '']
-    lines += ['---', f"**Coverage:** {n}/{3*len(p['days'])} stops · {report['events']} dated events · {len(accepted)} reference image URLs. Image availability and pixels have not been independently checked."]
+    lines += [f"**Coverage:** {n}/{target_stops} stops · cities {', '.join(cities_covered) or 'none'} · {distinct_images} accessible reference images."]
+    report = dict(
+        execution_succeeded=True, requirements_met=requirements_met, coverage_met=coverage_met,
+        current_events_met=events_met, event_target=event_target,
+        visual_target_met=visual_target_met, complete=complete,
+        resolved_inputs=dict(cities=cities, start=ctx['start'], end=ctx['end'], required_events=list(req),
+                             interests=ctx.get('interests', ''), resolution_note=ctx.get('resolution_note', '')),
+        required_events={r: v['status'] == 'scheduled' for r, v in req.items()}, required_event_status=req,
+        candidates=len(p['candidates']), scheduled=n, events=sum(c['kind'] == 'event' for c in sched),
+        stops_by_day=by_day, target_by_day=target_by_day, target_stops=target_stops, target_deviations=deviations,
+        days_covered=sum(v > 0 for v in by_day.values()), cities_covered=cities_covered, city_days=p.get('city_days', {}),
+        transfer=p.get('transfer'), transport_advisories=p.get('advisories', []),
+        matched_image_urls=distinct_images, image_checks=checks, images_dropped=diag.get('dropped', []),
+        image_accessibility='HTTP status and Content-Type checked for each selected URL',
+        image_identity='candidate name/venue checked against search description; wrong-city and stock descriptions rejected; pixels not verified',
+        opening_hours_verified=sum(c['hours_verified'] for c in sched),
+        opening_hours_unverified=[c['id'] for c in sched if not c['hours_verified']],
+        description_count=sum(bool(c['description']) for c in sched),
+        description_type='exact source excerpts naming the stop and venue; truth of the web source not independently verified',
+        date_interpretation='explicit ISO, Chinese, and English dates independently parsed; ambiguous dates rejected',
+        source_domains=len({urlparse(c['source_url']).hostname for c in sched}),
+        rejected=p['rejected'], unscheduled=p.get('unscheduled', {}),
+        unscheduled_candidate_ids=[c['id'] for c in p['candidates'] if c['id'] not in {x['id'] for x in sched}],
+        warnings=warnings, search_diagnostics=p.get('search_diagnostics', {}))
     return {'itinerary': '\n'.join(lines), 'quality_report': json.dumps(report, ensure_ascii=False),
             'candidate_database': json.dumps(p['candidates'], ensure_ascii=False)}

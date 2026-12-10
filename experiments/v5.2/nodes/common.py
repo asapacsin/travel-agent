@@ -58,6 +58,20 @@ def date_set(phrase):
         ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'), 1)}
     month_pattern = '(' + '|'.join(months) + ')'
     if not found:
+        # Cross-month / cross-year: December 30, 2026 - January 2, 2027; 30 December 2026 to 2 January 2027;
+        # December 30 - January 2, 2027 (start year inferred only from the explicit end year).
+        mp = month_pattern
+        for m in re.finditer(r'\b' + mp + r'\s+(\d{1,2})(?:,?\s+(20\d{2}))?\s*(?:-|to|through|until)\s*' + mp + r'\s+(\d{1,2}),?\s+(20\d{2})\b', phrase, re.I):
+            m1, d1, y1, m2, d2, y2 = m.groups()
+            sy = int(y1) if y1 else int(y2) - (months[m2.lower()] < months[m1.lower()])
+            found = [date(sy, months[m1.lower()], int(d1)), date(int(y2), months[m2.lower()], int(d2))]
+            range_detected = True
+        for m in re.finditer(r'\b(\d{1,2})\s+' + mp + r'(?:\s+(20\d{2}))?\s*(?:-|to|through|until)\s*(\d{1,2})\s+' + mp + r'\s+(20\d{2})\b', phrase, re.I):
+            d1, m1, y1, d2, m2, y2 = m.groups()
+            sy = int(y1) if y1 else int(y2) - (months[m2.lower()] < months[m1.lower()])
+            found = [date(sy, months[m1.lower()], int(d1)), date(int(y2), months[m2.lower()], int(d2))]
+            range_detected = True
+    if not found:
         # 28-29 November 2026, 28 November 2026, November 28-29, 2026.
         m = re.search(r'\b(\d{1,2})(?:\s*(?:-|to)\s*(\d{1,2}))?\s+' + month_pattern + r'[, ]+\s*(20\d{2})\b', phrase, re.I)
         if m:
@@ -109,3 +123,110 @@ def minutes(value):
         return None
     h, m = map(int, value.split(':'))
     return h * 60 + m
+
+
+# Traditional -> simplified mapping for characters that occur in the benchmark identities.
+T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')
+
+# Explicit identity map. Keys are canonical names; values are accepted aliases in any script.
+IDENTITY = {
+    'Macau': ['Macau', 'Macao', '澳門', '澳门'],
+    'Zhuhai': ['Zhuhai', '珠海'],
+    'Hong Kong': ['Hong Kong', '香港'],
+    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International Light Festival',
+                 'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],
+    # AIE has no verified expansion; only the literal acronym is accepted until an organiser source confirms aliases.
+    'AIE': ['AIE'],
+    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',
+               'China International Aviation and Aerospace Exhibition', 'China International Aviation & Aerospace Exhibition'],
+    'Macao Science Center': ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],
+    'Lovers’ Road': ['Lovers’ Road', "Lovers' Road", "Lover's Road", 'Lovers Road', '情侣路', '情侶路'],
+    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station', 'Barra LRT Station'],
+    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra Winter Market'],
+}
+# Other cities whose names in a photo description indicate the wrong place.
+OTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',
+    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu', '澎湖', 'Lisbon']
+EVENING_HINTS = ['光影', '燈光', '灯光', 'light festival', 'night market', 'night show', '夜', 'illumination', 'projection mapping', 'fireworks']
+STOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic couple', 'clipart', 'illustration', 'vector']
+
+
+def norm_id(value):
+    return ' ' + norm(str(value).translate(T2S)) + ' '
+
+
+def aliases(name):
+    n = norm_id(name)
+    for key, group in IDENTITY.items():
+        if any(norm_id(a) == n for a in group):
+            return [norm_id(a) for a in group]
+    return [n]
+
+
+def mentions(text, name):
+    """True when text names the identity, using whole-token matching for Latin aliases."""
+    t = norm_id(text)
+    for a in aliases(name):
+        core = a.strip()
+        if not core:
+            continue
+        if re.fullmatch(r'[a-z0-9 ]+', core):
+            if a in t:
+                return True
+        elif core.replace(' ', '') in t.replace(' ', ''):
+            return True
+    return False
+
+
+def is_evening(text):
+    t = str(text).casefold()
+    return any(h in t for h in EVENING_HINTS)
+
+
+WEEKDAYS = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, 'friday': 4, 'saturday': 5, 'sunday': 6}
+CN_DAYS = {'一': 0, '二': 1, '三': 2, '四': 3, '五': 4, '六': 5, '日': 6, '天': 6}
+
+
+def closed_weekdays(phrase):
+    """Weekly closures stated explicitly, e.g. 'Closed on Mondays' or '逢星期一休館'."""
+    p, out = str(phrase), set()
+    for m in re.finditer(r'closed\s+(?:on\s+|every\s+)?((?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?(?:\s*(?:,|and|&)\s*)?)+)', p, re.I):
+        for d in re.findall(r'(mon|tues|wednes|thurs|fri|satur|sun)day', m.group(1), re.I):
+            out.add(WEEKDAYS[d.lower() + 'day'])
+    for m in re.finditer(r'(mon|tues|wednes|thurs|fri|satur|sun)days?\s*(?::|-)?\s*closed', p, re.I):
+        out.add(WEEKDAYS[m.group(1).lower() + 'day'])
+    for m in re.finditer(r'(?:逢|每)?(?:星期|週|周|礼拜|禮拜)([一二三四五六日天])(?:及(?:星期|週|周)?([一二三四五六日天]))?\s*(?:休館|休馆|閉館|闭馆|休息|關閉|关闭)', p):
+        out.update(CN_DAYS[x] for x in m.groups() if x)
+    return out
+
+
+DATE_HINT = re.compile(r'20\d{2}|\d{1,2}月\d{1,2}日|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d', re.I)
+TIME_HINT = re.compile(r'\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm)|[時时]|opening hours|開放時間|开放时间', re.I)
+
+
+def select_chunks(text, terms, budget):
+    """Requirement-aware retention: keep the lead plus the highest-value passages anywhere in the page."""
+    text = str(text)
+    if len(text) <= budget:
+        return text, 'full'
+    parts = [x.strip() for x in re.split(r'\n+|(?<=[。！？!?])', text) if x.strip()]
+    scored = []
+    for i, part in enumerate(parts):
+        s = 0
+        for term in terms:
+            if mentions(part, term):
+                s += 5
+        s += 3 if DATE_HINT.search(part) else 0
+        s += 2 if TIME_HINT.search(part) else 0
+        s += 1 if closed_weekdays(part) else 0
+        scored.append((s, i, part[:1200]))
+    keep, used = {0}, len(scored[0][2]) if scored else 0
+    for s, i, part in sorted(scored, key=lambda x: (-x[0], x[1])):
+        if i in keep or s <= 0:
+            continue
+        if used + len(part) + 3 > budget:
+            continue
+        keep.add(i)
+        used += len(part) + 3
+    out = ' … '.join(scored[i][2] for i in sorted(keep))
+    return out[:budget], 'selected'

@@ -1,11 +1,11 @@
 # Visual Trip Planner — development checkpoint
 
-**Not ready for the requested trip.** V5.1 passes 36 controlled regression checks but failed the actual seven-day Zhuhai/Macau request with AIE and 光影節. Experimental V5.2 is saved in progress; its live retrieval completed, but its model and final itinerary stages did not run.
+**Not release-ready.** V5.1 failed the actual seven-day Zhuhai/Macau request with AIE and 光影節. V5.2 (`experiments/v5.2/`) now implements the spec's required behaviour and passes 56/56 checks on the pinned engine and completed a live replay of that benchmark (20/20 stops, both events; model answered via a labelled bridge, not gpt-4o-mini). Native Dify import (L3) and unattended real-model runs (L4) have not been run.
 
 - [`SPEC.md`](SPEC.md): required behavior, measurable performance targets, regression cases, and native Dify release gate.
 - [`PROGRESS.md`](PROGRESS.md): observed results, limitations, unfinished work, and resume instructions.
 - Root source and [`dist/`](dist/): historical V5.1 baseline and secret-free exports.
-- [`experiments/v5.2/`](experiments/v5.2/): unfinished V5.2 implementation and exports, not a validated release.
+- [`experiments/v5.2/`](experiments/v5.2/): current V5.2 implementation and exports, validated to L1 plus a simulated benchmark; not yet natively or live accepted.
 - [`reports/case-2026-12-05/`](reports/case-2026-12-05/): exact user inputs, sanitized run metadata, requests, trace/results, and interrupted-run status.
 - [`docs/v5.1-validation.md`](docs/v5.1-validation.md): historical setup details and original validation boundaries.
 

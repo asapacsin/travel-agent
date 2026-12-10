@@ -1,6 +1,34 @@
 # Visual Trip Planner: required performance specification
 
-Version: 1.0, 2026-12-04. Acceptance status: **NOT_READY**.
+Version: 1.1, 2026-12-10. Acceptance status: **NOT_READY**.
+
+## Current user acceptance case — saved 2026-12-10
+
+User request: one week starting now across Zhuhai and Macau, including real events
+running during the trip. Retain AI/technology and longevity as preferences when
+verified events are available. Deliver a viewable Word document generated from the
+workflow output. The user uploads our exported workflow to Dify for native testing.
+
+- Resolve this case to **2026-12-10 through 2026-12-16**, Asia/Taipei. Record
+  client time too. Never schedule an activity before the request time plus an
+  explicit arrival allowance. Explain any reduced first-day target.
+- Discover events without requiring the user to supply their names. Use distinct
+  city/topic searches and official event calendars. Include at least two dated
+  events with supported venues and current dates. Identify unavailable tickets
+  and unresolved admission conditions. Do not count expired AIE or the December 7
+  longevity summit as current options.
+- Give both cities meaningful coverage, with time for meals, rest and one border
+  transfer. Default coverage stays three substantive stops per day, with explicit
+  justified reductions for late arrival, transfer or a substantial event visit.
+- Return an actual **.docx file** in the Dify End node's `word_document` file list.
+  Preserve notices, event details, source links and reference photos in the file.
+  Inspect the generated document. A chat itinerary alone does not satisfy delivery.
+- Regression failures observed in the December 10 diagnostic: a past 09:00 stop,
+  repeated event searches, only 10/20 stops, missing Winter Market, and relevant
+  images rejected for bilingual names or apostrophe spelling. Fix and retest these.
+- Keep the December 5 benchmark below as a historical regression. Keep diagnostic
+  model-bridge tests explicitly labelled. Do not claim a real-provider or native
+  Dify pass without running it. Native deployment remains the user's later test.
 
 The saved code is a development checkpoint. Passing component tests, retrieving pages, or generating an attractive itinerary does not establish that the user's trip request has been satisfied. This specification defines the completion boundary for the next implementation and validation pass.
 
@@ -119,8 +147,8 @@ The rendered itinerary must display the same omissions and warnings as the JSON 
 | Level | Evidence required | Current status |
 |---|---|---|
 | L0: package integrity | Syntax, manifest size/hash, secret scan, graph/schema validation | V5.1 previously checked; checkpoint checks recorded separately |
-| L1: controlled graph tests | Real pinned graph engine with controlled transports; meaningful regression checks | V5.1 has 36 passing checks; insufficient for semantic acceptance |
-| L2: real-request replay | This exact seven-day request executed through the graph with retained evidence and honest model-transport metadata | V5.1 failed: 3/21 stops, 光影節 missing; V5.2 interrupted after retrieval |
+| L1: controlled graph tests | Real pinned graph engine with controlled transports; meaningful regression checks | V5.1: 36 passing. V5.2: 54/54 passing, including all section 10 cases (fixtures; not live) |
+| L2: real-request replay | This exact seven-day request executed through the graph with retained evidence and honest model-transport metadata | V5.1 failed: 3/21 stops, 光影節 missing. **V5.2 live replay 2026-12-04 (bridge model): COMPLETE** — 20/20 stops, AIE 12-05 Zhuhai, 光影節 18:00–22:00 window, both cities, 3 accessible images. Evidence: `reports/case-2026-12-05/v5.2-live/`. Bridge model ≠ gpt-4o-mini |
 | L3: native deployment | Import the exact exported artifact into Dify; configure actual provider/plugin; use native HTTP and Linux sandbox; execute successfully | NOT_RUN |
 | L4: unattended live acceptance | Three consecutive runs with actual configured model and live retrieval; all semantic criteria assessed | NOT_RUN |
 
