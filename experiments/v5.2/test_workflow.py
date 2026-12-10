@@ -25,6 +25,10 @@ def plan_for(app, rows=None, sources=None, context=None, **kw):
     return json.loads(data['plan'])
 
 
+def minutes(v):
+    h,m=map(int,v.split(':')); return h*60+m
+
+
 def _ds(phrase):
     ns = {}
     exec((ROOT/'nodes/common.py').read_text(encoding='utf-8'), ns)
@@ -32,6 +36,13 @@ def _ds(phrase):
 
 
 class WorkflowChecks(unittest.TestCase):
+    def assert_own_images_only(self, out):
+        # Fixture image N is the searched photo of candidate CN; nothing else may be attached to a stop.
+        checks=[(c['candidate_id'],c['url']) for c in json.loads(out['quality_report'])['image_checks']]
+        for cid,url in checks:
+            self.assertEqual(url,f"https://images.example/{cid[1:]}.jpg")
+        return checks
+
     def test_word_export_receives_the_rendered_guide_and_returns_files(self):
         from graphon.dsl import inspect
         path = ROOT/'dist/trip-planner-v5.2-word.yaml'
@@ -89,6 +100,12 @@ class WorkflowChecks(unittest.TestCase):
         out,_=run(APP,dict(f,broken_images=[f['image_body']['images'][0]['url']]))
         self.assertFalse(json.loads(out['quality_report'])['visual_target_met'])
 
+    def test_images_the_matcher_skipped_are_filled_from_named_descriptions(self):
+        out,_=run(APP,dict(fixture(),match_text='{"matches":[]}'))
+        r=json.loads(out['quality_report'])
+        self.assertEqual(r['matched_image_urls'],3)
+        self.assertTrue(r['visual_target_met'])
+
     def test_one_day_target_scales(self):
         out,_ = run(APP,fixture(1),dict(DEFAULT_INPUT,end_date='2026-12-05'))
         r = json.loads(out['quality_report'])
@@ -137,15 +154,18 @@ class WorkflowChecks(unittest.TestCase):
 
     def test_malformed_image_json(self):
         out,_=run(APP,dict(fixture(),match_text='not JSON'))
-        self.assertEqual(json.loads(out['quality_report'])['matched_image_urls'],0)
+        r=json.loads(out['quality_report'])
+        self.assert_own_images_only(out)
+        self.assertTrue(any('Image matching failed' in w for w in r['warnings']))
 
     def test_wrong_type_match_ids_cannot_crash_renderer(self):
         out,_=run(APP,dict(fixture(),match_text=json.dumps({'matches':[None,dict(candidate_id=[],image_id=[])]})))
-        self.assertEqual(json.loads(out['quality_report'])['matched_image_urls'],0)
+        self.assert_own_images_only(out)
 
     def test_cross_candidate_images_rejected(self):
         out,_=run(APP,dict(fixture(),match_text=json.dumps({'matches':[dict(candidate_id='C4',image_id='I1',label='event photo')]})))
-        self.assertEqual(json.loads(out['quality_report'])['matched_image_urls'],0)
+        checks=self.assert_own_images_only(out)
+        self.assertNotIn(('C4','https://images.example/1.jpg'),checks)
 
     def test_generic_city_photo_rejected(self):
         out,_=run(APP,dict(fixture(),image_body={'images':[dict(url='https://images.example/city.jpg',description='Macau skyline')]}))
@@ -307,6 +327,16 @@ class WorkflowChecks(unittest.TestCase):
         self.assertEqual(len(_ds('the 2026 Expo runs from 3 to 5 December')),3)
         self.assertEqual(_ds('the Expo runs from 3 to 5 December'),set())
         self.assertEqual(_ds('In 2025 and 2026 the Expo runs from 3 to 5 December'),set())
+
+    def test_dify_run4_whole_window_stay_is_shortened_and_placed(self):
+        f=json.loads((ROOT.parent.parent/'reports/case-2026-12-05/dify-run3/fixture.json').read_text(encoding='utf-8'))
+        row=dict(f['rows'][1],duration_minutes=240)
+        ctx=dict(city='Macau',cities=['Macau'],required_events=['澳門國際光影節'],start='2026-12-05',end='2026-12-06',client_date='2026-12-04',client_time='09:00')
+        p=plan_for(APP,[row],f['sources'],context=ctx)
+        self.assertEqual(p['required_status']['澳門國際光影節']['status'],'scheduled',p.get('unscheduled'))
+        s=p['scheduled'][0]
+        self.assertGreaterEqual(s['visit_time'],'19:00')
+        self.assertLessEqual(minutes(s['visit_time'])+s['duration_minutes'],22*60)
 
     def test_dify_run_model_summary_falls_back_to_real_sentence(self):
         text=('Knowledge Corner, and the museum regularly hosts exchange exhibitions. View more Zhuhai Museum Address: 88 Haihong Road '

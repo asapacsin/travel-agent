@@ -2129,15 +2129,18 @@ workflow:
           \             continue\n            seen |= keys\n            try:\n   \
           \             duration = max(30, min(int(c.get('duration_minutes', 75)),\
           \ 240))\n            except (TypeError, ValueError, OverflowError):\n  \
-          \              duration = 75\n            if req:\n                req_status[req]['status']\
-          \ = 'evidence-verified'\n            candidates.append(dict(id=f'C{len(candidates)+1}',\
-          \ name=name[:200], venue=venue[:200], description=evidence,\n          \
-          \      kind=kind, source_url=s['url'], source_id=s['id'], evidence=evidence,\
-          \ date_evidence=dq,\n                start=c.get('start', '') if kind ==\
-          \ 'event' else '', end=c.get('end', '') if kind == 'event' else '',\n  \
-          \              allowed=allowed, city=candidate_city, required_event=req,\
-          \ evening=evening,\n                closed_weekdays=sorted(closed), time_evidence=te\
-          \ if hours_verified else '',\n                proposed_date=c.get('visit_date'),\
+          \              duration = 75\n            # A stay as long as the whole\
+          \ opening window can never be placed around meals and travel gaps.\n   \
+          \         if duration > (window_end - window_start) - 90:\n            \
+          \    duration = max(30, (window_end - window_start) - 90)\n            if\
+          \ req:\n                req_status[req]['status'] = 'evidence-verified'\n\
+          \            candidates.append(dict(id=f'C{len(candidates)+1}', name=name[:200],\
+          \ venue=venue[:200], description=evidence,\n                kind=kind, source_url=s['url'],\
+          \ source_id=s['id'], evidence=evidence, date_evidence=dq,\n            \
+          \    start=c.get('start', '') if kind == 'event' else '', end=c.get('end',\
+          \ '') if kind == 'event' else '',\n                allowed=allowed, city=candidate_city,\
+          \ required_event=req, evening=evening,\n                closed_weekdays=sorted(closed),\
+          \ time_evidence=te if hours_verified else '',\n                proposed_date=c.get('visit_date'),\
           \ proposed_time=c.get('visit_time'),\n                duration_minutes=duration,\
           \ window_start=window_start, window_end=window_end,\n                notes=c.get('admission')\
           \ if isinstance(c.get('admission'), str) and norm(c.get('admission')) in\
@@ -3987,17 +3990,29 @@ workflow:
           \ label = 'venue reference photo' if not c['required_event'] else 'event/venue\
           \ reference photo (edition and date not proven by the image)'\n        accepted.append(dict(candidate_id=cid,\
           \ image_id=a['id'], url=a['url'], description=a['description'][:300], label=label))\n\
-          \        used.add(a['url'])\n    accepted = accepted[:3]\n    # Backup per\
-          \ stop (slot i+3 belongs to stop i): another searched image naming the same\
-          \ stop, used if the first URL is blocked.\n    backups = []\n    for a0\
-          \ in accepted:\n        c = scheduled[a0['candidate_id']]\n        alt =\
-          \ next((a for a in im.values() if a['candidate_id'] == c['id'] and a['url']\
-          \ not in used and any(\n            norm(s) and (norm(s) in norm(a['description'])\
-          \ or mentions(a['description'], s)) for s in (c['name'], c['venue']))),\
-          \ None)\n        if alt:\n            used.add(alt['url'])\n           \
-          \ backups.append(dict(a0, image_id=alt['id'], url=alt['url'], description=alt['description'][:300],\
-          \ backup=True))\n        else:\n            backups.append(dict(a0, backup=True))\
-          \   # no alternative: re-check the same URL\n    out = {'selection': json.dumps(dict(accepted=accepted,\
+          \        used.add(a['url'])\n    # The matching model sometimes skips stops:\
+          \ fill them from images whose own description names the stop.\n    names_stop\
+          \ = lambda a, c: any(norm(s) and (norm(s) in norm(a['description']) or mentions(a['description'],\
+          \ s)) for s in (c['name'], c['venue']))\n    for t in p.get('image_targets',\
+          \ []):\n        c = scheduled.get(t['id'])\n        if not c or any(y['candidate_id']\
+          \ == c['id'] for y in accepted):\n            continue\n        a = next((a\
+          \ for a in im.values() if a['candidate_id'] == c['id'] and a['url'] not\
+          \ in used and names_stop(a, c)), None)\n        if a:\n            label\
+          \ = 'venue reference photo' if not c['required_event'] else 'event/venue\
+          \ reference photo (edition and date not proven by the image)'\n        \
+          \    accepted.append(dict(candidate_id=c['id'], image_id=a['id'], url=a['url'],\
+          \ description=a['description'][:300], label=label))\n            used.add(a['url'])\n\
+          \    accepted = accepted[:3]\n    # Backup per stop (slot i+3 belongs to\
+          \ stop i): another searched image naming the same stop, used if the first\
+          \ URL is blocked.\n    backups = []\n    for a0 in accepted:\n        c\
+          \ = scheduled[a0['candidate_id']]\n        alt = next((a for a in im.values()\
+          \ if a['candidate_id'] == c['id'] and a['url'] not in used and any(\n  \
+          \          norm(s) and (norm(s) in norm(a['description']) or mentions(a['description'],\
+          \ s)) for s in (c['name'], c['venue']))), None)\n        if alt:\n     \
+          \       used.add(alt['url'])\n            backups.append(dict(a0, image_id=alt['id'],\
+          \ url=alt['url'], description=alt['description'][:300], backup=True))\n\
+          \        else:\n            backups.append(dict(a0, backup=True))   # no\
+          \ alternative: re-check the same URL\n    out = {'selection': json.dumps(dict(accepted=accepted,\
           \ backups=backups, notes=notes), ensure_ascii=False)}\n    for i in range(3):\n\
           \        out[f'url_{i+1}'] = accepted[i]['url'] if i < len(accepted) else\
           \ ''\n        out[f'url_{i+4}'] = backups[i]['url'] if i < len(backups)\

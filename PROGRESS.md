@@ -162,3 +162,9 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Causes: year stated earlier in the sentence ("the 2026 Expo ... 3 to 5 December"); paraphrased date quotes; "Temples" vs "Temple"; top-up repeating the first list. Fixed: same-sentence year, real date-sentence fallback, plural matching, names-only list for the top-up (new "List proposed places" node).
 - Re-run on the saved inputs (model calls only, no searches): both required events scheduled, 19/20 stops.
 - Local: 75/75, 26/26, replay 20/20.
+
+## 2026-12-10 — full Dify run 4 (97cb75ca, about 12 Tavily searches)
+- partial-succeeded: 20/20 stops (coverage_met true), but requirements_met false: the light festival was verified yet unplaced (model gave a 240-minute stay = its whole 18:00–22:00 window). Image matcher chose only 1 of 3 stops although named photos existed.
+- Fixed: stays are capped to fit their opening window around meals and gaps; select fills stops the matcher skipped from images whose own description names the stop (same name check). Tests updated to assert each image is the stop's own photo.
+- Plan re-run on the saved inputs (no searches): 20/20 stops, AIE and light festival both scheduled.
+- Local: 77/77, 26/26, replay 20/20.

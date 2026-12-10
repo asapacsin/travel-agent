@@ -166,6 +166,9 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
                 duration = max(30, min(int(c.get('duration_minutes', 75)), 240))
             except (TypeError, ValueError, OverflowError):
                 duration = 75
+            # A stay as long as the whole opening window can never be placed around meals and travel gaps.
+            if duration > (window_end - window_start) - 90:
+                duration = max(30, (window_end - window_start) - 90)
             if req:
                 req_status[req]['status'] = 'evidence-verified'
             candidates.append(dict(id=f'C{len(candidates)+1}', name=name[:200], venue=venue[:200], description=evidence,

@@ -23,6 +23,17 @@ def main(plan: str, images: str, text: str) -> dict:
         label = 'venue reference photo' if not c['required_event'] else 'event/venue reference photo (edition and date not proven by the image)'
         accepted.append(dict(candidate_id=cid, image_id=a['id'], url=a['url'], description=a['description'][:300], label=label))
         used.add(a['url'])
+    # The matching model sometimes skips stops: fill them from images whose own description names the stop.
+    names_stop = lambda a, c: any(norm(s) and (norm(s) in norm(a['description']) or mentions(a['description'], s)) for s in (c['name'], c['venue']))
+    for t in p.get('image_targets', []):
+        c = scheduled.get(t['id'])
+        if not c or any(y['candidate_id'] == c['id'] for y in accepted):
+            continue
+        a = next((a for a in im.values() if a['candidate_id'] == c['id'] and a['url'] not in used and names_stop(a, c)), None)
+        if a:
+            label = 'venue reference photo' if not c['required_event'] else 'event/venue reference photo (edition and date not proven by the image)'
+            accepted.append(dict(candidate_id=c['id'], image_id=a['id'], url=a['url'], description=a['description'][:300], label=label))
+            used.add(a['url'])
     accepted = accepted[:3]
     # Backup per stop (slot i+3 belongs to stop i): another searched image naming the same stop, used if the first URL is blocked.
     backups = []
