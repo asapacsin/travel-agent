@@ -156,3 +156,9 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Plan step re-run on the saved inputs (no searches): 18 accepted, the remaining 4 rejections are correct.
 - Remaining gap: gpt-4o-mini proposes about 22 places, 3 of them unsupported, so 20 accepted is borderline; image target not met.
 - Images: each of the 3 stops now gets a backup image URL (3 extra HTTP checks), so one blocked host no longer loses the image. Top-up asks for 15 more places. 73/73 + 26/26, replay 20/20.
+
+## 2026-12-10 — full Dify run 3 (6559b8e6, about 12 Tavily searches)
+- partial-succeeded: requirements_met false (AIE and light festival date quotes rejected), 14/20 stops, 1 image.
+- Causes: year stated earlier in the sentence ("the 2026 Expo ... 3 to 5 December"); paraphrased date quotes; "Temples" vs "Temple"; top-up repeating the first list. Fixed: same-sentence year, real date-sentence fallback, plural matching, names-only list for the top-up (new "List proposed places" node).
+- Re-run on the saved inputs (model calls only, no searches): both required events scheduled, 19/20 stops.
+- Local: 75/75, 26/26, replay 20/20.

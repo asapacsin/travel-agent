@@ -73,7 +73,7 @@ class ModelAdapter:
         if self.scenario.get('model_failure'):
             raise ValueError('Simulated model unavailable')
         if extraction:
-            topup = 'Already proposed' in content
+            topup = 'Places already proposed' in content
             rows = copy.deepcopy(self.scenario.get('topup_candidates' if topup else 'candidates', []))
             if any(isinstance(r, dict) and '_url' in r for r in rows):
                 # Parallel searches finish in any order, so fixtures cite sources by URL; resolve to this run's IDs.

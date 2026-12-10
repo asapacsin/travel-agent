@@ -103,6 +103,15 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             if candidate_city not in cities:
                 raise ValueError('candidate city must be one of the requested destinations')
             dq = str(c.get('date_evidence') or '').strip()
+            if kind == 'event' and c.get('start') and c.get('end'):
+                try:
+                    a0, b0 = date.fromisoformat(c['start']), date.fromisoformat(c['end'])
+                    want = {a0 + timedelta(days=i) for i in range((b0-a0).days+1)} if 0 <= (b0-a0).days <= 370 else set()
+                except ValueError:
+                    want = set()
+                if want and not (dq and norm(dq) in corpus and want <= date_set(dq)):
+                    # Model date quote is a paraphrase: use the real sentence naming the event that proves the dates.
+                    dq = c['date_evidence'] = date_passage(name, raw, want) or dq
             if kind == 'event':
                 if not dq or len(dq) > 800 or norm(dq) not in corpus or coverage(name, s['title'] + ' ' + dq + ' ' + evidence) < 0.75:
                     raise ValueError('event date excerpt must name this event and appear in the source')

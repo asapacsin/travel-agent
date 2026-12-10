@@ -11,7 +11,8 @@ def norm(value):
 
 def coverage(part, whole):
     """Share of part's word tokens that occur in whole (CJK counted per character)."""
-    toks = lambda v: re.findall(r'[\u4e00-\u9fff]|[^\W_\u4e00-\u9fff]+', norm(v))
+    stem = lambda t: t[:-1] if len(t) > 3 and t.endswith('s') and not t.endswith('ss') else t   # temples -> temple
+    toks = lambda v: [stem(t) for t in re.findall(r'[\u4e00-\u9fff]|[^\W_\u4e00-\u9fff]+', norm(v))]
     a, b = toks(part), set(toks(whole))
     return sum(t in b for t in a) / len(a) if a else 0.0
 
@@ -58,6 +59,15 @@ def source_venue(source):
         return m.group(1).strip()
     m = re.search(r'([\u4e00-\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))', str(source))
     return m.group(1) if m else ''
+
+
+def date_passage(name, source, claimed):
+    """Real source sentence that names the event and proves every claimed date, or ''."""
+    segs = [x.strip() for x in re.split(r'(?<!\bSt\.)(?<!\bMt\.)(?<!\bDr\.)(?<=[.!?\u3002\uff01\uff1f])\s+|\n+|\s…\s|\s\|\s|:\s', str(source)) if x.strip()]
+    for seg in segs:
+        if 20 <= len(seg) <= 800 and coverage(name, seg) >= 0.5 and claimed and claimed <= date_set(seg):
+            return seg
+    return ''
 
 
 def parse_json(value, fallback):
@@ -137,6 +147,18 @@ def date_set(phrase):
                 found = [date(int(year), months[mon.lower()], int(a))]
                 if b:
                     found.append(date(int(year), months[mon.lower()], int(b)))
+    if not found and len(set(re.findall(r'\b(20\d{2})\b', phrase))) == 1:
+        # Year stated once in the same sentence, e.g. "the 2026 Expo runs from 3 to 5 December".
+        year = int(re.search(r'\b(20\d{2})\b', phrase).group(1))
+        m = re.search(r'\b(\d{1,2})(?:\s*(?:-|to)\s*(\d{1,2}))?\s+' + month_pattern + r'\b', phrase, re.I) or None
+        if m:
+            a, b, mon = m.groups()
+            found = [date(year, months[mon.lower()], int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])
+        else:
+            m = re.search(r'\b' + month_pattern + r'\s+(\d{1,2})(?:\s*(?:-|to)\s*(\d{1,2}))?\b', phrase, re.I)
+            if m:
+                mon, a, b = m.groups()
+                found = [date(year, months[mon.lower()], int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])
     found = sorted(set(found))
     if not found or len(found) > 2:
         return set()

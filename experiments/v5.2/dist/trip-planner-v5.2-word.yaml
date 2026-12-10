@@ -638,15 +638,27 @@ workflow:
         targetType: code
         isInIteration: false
         isInLoop: false
-    - id: 1795700000006-source-1795700000041-target
+    - id: 1795700000006-source-1795700000060-target
       source: '1795700000006'
-      target: '1795700000041'
+      target: '1795700000060'
       sourceHandle: source
       targetHandle: target
       type: custom
       zIndex: 0
       data:
         sourceType: llm
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: 1795700000060-source-1795700000041-target
+      source: '1795700000060'
+      target: '1795700000041'
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
         targetType: llm
         isInIteration: false
         isInLoop: false
@@ -766,8 +778,10 @@ workflow:
           from urllib.parse import urlparse, quote\n\n\ndef norm(value):\n    return\
           \ re.sub(r'[^\\w]+', ' ', str(value).casefold()).strip()\n\n\ndef coverage(part,\
           \ whole):\n    \"\"\"Share of part's word tokens that occur in whole (CJK\
-          \ counted per character).\"\"\"\n    toks = lambda v: re.findall(r'[\\u4e00-\\\
-          u9fff]|[^\\W_\\u4e00-\\u9fff]+', norm(v))\n    a, b = toks(part), set(toks(whole))\n\
+          \ counted per character).\"\"\"\n    stem = lambda t: t[:-1] if len(t) >\
+          \ 3 and t.endswith('s') and not t.endswith('ss') else t   # temples -> temple\n\
+          \    toks = lambda v: [stem(t) for t in re.findall(r'[\\u4e00-\\u9fff]|[^\\\
+          W_\\u4e00-\\u9fff]+', norm(v))]\n    a, b = toks(part), set(toks(whole))\n\
           \    return sum(t in b for t in a) / len(a) if a else 0.0\n\n\ndef ground(quote,\
           \ source, max_len=800, threshold=0.8):\n    \"\"\"Return the real source\
           \ passage a quoted excerpt came from, or '' if none covers it.\n    Models\
@@ -796,10 +810,16 @@ workflow:
           \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
-          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
-          \ fallback):\n    if not isinstance(value, str):\n        return fallback\n\
-          \    try:\n        return json.loads(re.sub(r'^```(?:json)?\\s*|\\s*```$',\
-          \ '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
+          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef date_passage(name,\
+          \ source, claimed):\n    \"\"\"Real source sentence that names the event\
+          \ and proves every claimed date, or ''.\"\"\"\n    segs = [x.strip() for\
+          \ x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\u3002\\\
+          uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s|:\\s', str(source)) if x.strip()]\n\
+          \    for seg in segs:\n        if 20 <= len(seg) <= 800 and coverage(name,\
+          \ seg) >= 0.5 and claimed and claimed <= date_set(seg):\n            return\
+          \ seg\n    return ''\n\n\ndef parse_json(value, fallback):\n    if not isinstance(value,\
+          \ str):\n        return fallback\n    try:\n        return json.loads(re.sub(r'^```(?:json)?\\\
+          s*|\\s*```$', '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
           \        return fallback\n\n\ndef safe_url(value):\n    if not isinstance(value,\
           \ str) or len(value) > 2048 or any(ord(c) < 33 for c in value):\n      \
           \  return ''\n    try:\n        p = urlparse(value)\n        if p.scheme\
@@ -851,38 +871,50 @@ workflow:
           s+(20\\d{2})\\b', phrase, re.I)\n            if m:\n                mon,\
           \ a, b, year = m.groups()\n                found = [date(int(year), months[mon.lower()],\
           \ int(a))]\n                if b:\n                    found.append(date(int(year),\
-          \ months[mon.lower()], int(b)))\n    found = sorted(set(found))\n    if\
-          \ not found or len(found) > 2:\n        return set()\n    # A two-date list\
-          \ is not a continuous date range.\n    is_range = bool(re.search(r'\\bto\\\
-          b|\\bthrough\\b|\\buntil\\b|\\d\\s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n\
-          \    # ISO hyphens alone must not make \"date and date\" a range.\n    cleaned\
-          \ = re.sub(r'20\\d{2}-\\d{1,2}-\\d{1,2}', 'DATE', phrase)\n    if 'DATE'\
-          \ in cleaned:\n        is_range = bool(re.search(r'DATE\\s*(?:-|to|through|until)\\\
-          s*DATE', cleaned, re.I))\n    if len(found) == 2 and (is_range or range_detected):\n\
-          \        if (found[1] - found[0]).days > 370:\n            return set()\n\
-          \        return {found[0] + timedelta(days=i) for i in range((found[1] -\
-          \ found[0]).days + 1)}\n    return set(found)\n\n\ndef time_ranges(phrase):\n\
-          \    result=[]\n    for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\\
-          d)\\s*(?:-|–|—|to|至|~)\\s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n\
-          \        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n    pattern=r'(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n    for period,a,am,end_period,b,bm\
-          \ in re.findall(pattern,phrase):\n        ah,bh=int(a),int(b)\n        if\
-          \ period in ('下午','晚上','傍晚') and ah<12:ah+=12\n        if (end_period or\
-          \ period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n        result.append((ah*60+int(am\
-          \ or 0),bh*60+int(bm or 0)))\n    for a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\\
-          d)(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\\
-          s*(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n\
-          \        h1=int(a)%12+(12 if ap.lower().startswith('p') else 0); h2=int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0)\n        if (h1*60+int(am_ or 0),\
-          \ h2*60+int(bm_ or 0)) not in result:\n            result.append((h1*60+int(am_\
-          \ or 0), h2*60+int(bm_ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\\
-          d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\\
-          .m\\.|p\\.m\\.)',phrase,re.I):\n        result.append(((int(a)%12+(12 if\
-          \ ap.lower().startswith('p') else 0))*60,\n                       (int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0))*60))\n    return result\n\n\ndef\
-          \ minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
-          d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
+          \ months[mon.lower()], int(b)))\n    if not found and len(set(re.findall(r'\\\
+          b(20\\d{2})\\b', phrase))) == 1:\n        # Year stated once in the same\
+          \ sentence, e.g. \"the 2026 Expo runs from 3 to 5 December\".\n        year\
+          \ = int(re.search(r'\\b(20\\d{2})\\b', phrase).group(1))\n        m = re.search(r'\\\
+          b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'\\b',\
+          \ phrase, re.I) or None\n        if m:\n            a, b, mon = m.groups()\n\
+          \            found = [date(year, months[mon.lower()], int(a))] + ([date(year,\
+          \ months[mon.lower()], int(b))] if b else [])\n        else:\n         \
+          \   m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\\
+          s*(\\d{1,2}))?\\b', phrase, re.I)\n            if m:\n                mon,\
+          \ a, b = m.groups()\n                found = [date(year, months[mon.lower()],\
+          \ int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n\
+          \    found = sorted(set(found))\n    if not found or len(found) > 2:\n \
+          \       return set()\n    # A two-date list is not a continuous date range.\n\
+          \    is_range = bool(re.search(r'\\bto\\b|\\bthrough\\b|\\buntil\\b|\\d\\\
+          s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n    # ISO hyphens alone must not\
+          \ make \"date and date\" a range.\n    cleaned = re.sub(r'20\\d{2}-\\d{1,2}-\\\
+          d{1,2}', 'DATE', phrase)\n    if 'DATE' in cleaned:\n        is_range =\
+          \ bool(re.search(r'DATE\\s*(?:-|to|through|until)\\s*DATE', cleaned, re.I))\n\
+          \    if len(found) == 2 and (is_range or range_detected):\n        if (found[1]\
+          \ - found[0]).days > 370:\n            return set()\n        return {found[0]\
+          \ + timedelta(days=i) for i in range((found[1] - found[0]).days + 1)}\n\
+          \    return set(found)\n\n\ndef time_ranges(phrase):\n    result=[]\n  \
+          \  for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\d)\\s*(?:-|–|—|to|至|~)\\\
+          s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n\
+          \    pattern=r'(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\\
+          s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n\
+          \    for period,a,am,end_period,b,bm in re.findall(pattern,phrase):\n  \
+          \      ah,bh=int(a),int(b)\n        if period in ('下午','晚上','傍晚') and ah<12:ah+=12\n\
+          \        if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n\
+          \        result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))\n    for\
+          \ a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\d)(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n        h1=int(a)%12+(12 if\
+          \ ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0)\n        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in\
+          \ result:\n            result.append((h1*60+int(am_ or 0), h2*60+int(bm_\
+          \ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\d{1,2})\\s*(am|pm|a\\\
+          .m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\\
+          .)',phrase,re.I):\n        result.append(((int(a)%12+(12 if ap.lower().startswith('p')\
+          \ else 0))*60,\n                       (int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0))*60))\n    return result\n\n\ndef minutes(value):\n    if not\
+          \ isinstance(value, str) or not re.fullmatch(r'(?:[01]\\d|2[0-3]):[0-5]\\\
+          d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
           \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
           \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
           \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
@@ -1318,8 +1350,10 @@ workflow:
           from urllib.parse import urlparse, quote\n\n\ndef norm(value):\n    return\
           \ re.sub(r'[^\\w]+', ' ', str(value).casefold()).strip()\n\n\ndef coverage(part,\
           \ whole):\n    \"\"\"Share of part's word tokens that occur in whole (CJK\
-          \ counted per character).\"\"\"\n    toks = lambda v: re.findall(r'[\\u4e00-\\\
-          u9fff]|[^\\W_\\u4e00-\\u9fff]+', norm(v))\n    a, b = toks(part), set(toks(whole))\n\
+          \ counted per character).\"\"\"\n    stem = lambda t: t[:-1] if len(t) >\
+          \ 3 and t.endswith('s') and not t.endswith('ss') else t   # temples -> temple\n\
+          \    toks = lambda v: [stem(t) for t in re.findall(r'[\\u4e00-\\u9fff]|[^\\\
+          W_\\u4e00-\\u9fff]+', norm(v))]\n    a, b = toks(part), set(toks(whole))\n\
           \    return sum(t in b for t in a) / len(a) if a else 0.0\n\n\ndef ground(quote,\
           \ source, max_len=800, threshold=0.8):\n    \"\"\"Return the real source\
           \ passage a quoted excerpt came from, or '' if none covers it.\n    Models\
@@ -1348,10 +1382,16 @@ workflow:
           \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
-          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
-          \ fallback):\n    if not isinstance(value, str):\n        return fallback\n\
-          \    try:\n        return json.loads(re.sub(r'^```(?:json)?\\s*|\\s*```$',\
-          \ '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
+          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef date_passage(name,\
+          \ source, claimed):\n    \"\"\"Real source sentence that names the event\
+          \ and proves every claimed date, or ''.\"\"\"\n    segs = [x.strip() for\
+          \ x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\u3002\\\
+          uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s|:\\s', str(source)) if x.strip()]\n\
+          \    for seg in segs:\n        if 20 <= len(seg) <= 800 and coverage(name,\
+          \ seg) >= 0.5 and claimed and claimed <= date_set(seg):\n            return\
+          \ seg\n    return ''\n\n\ndef parse_json(value, fallback):\n    if not isinstance(value,\
+          \ str):\n        return fallback\n    try:\n        return json.loads(re.sub(r'^```(?:json)?\\\
+          s*|\\s*```$', '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
           \        return fallback\n\n\ndef safe_url(value):\n    if not isinstance(value,\
           \ str) or len(value) > 2048 or any(ord(c) < 33 for c in value):\n      \
           \  return ''\n    try:\n        p = urlparse(value)\n        if p.scheme\
@@ -1403,38 +1443,50 @@ workflow:
           s+(20\\d{2})\\b', phrase, re.I)\n            if m:\n                mon,\
           \ a, b, year = m.groups()\n                found = [date(int(year), months[mon.lower()],\
           \ int(a))]\n                if b:\n                    found.append(date(int(year),\
-          \ months[mon.lower()], int(b)))\n    found = sorted(set(found))\n    if\
-          \ not found or len(found) > 2:\n        return set()\n    # A two-date list\
-          \ is not a continuous date range.\n    is_range = bool(re.search(r'\\bto\\\
-          b|\\bthrough\\b|\\buntil\\b|\\d\\s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n\
-          \    # ISO hyphens alone must not make \"date and date\" a range.\n    cleaned\
-          \ = re.sub(r'20\\d{2}-\\d{1,2}-\\d{1,2}', 'DATE', phrase)\n    if 'DATE'\
-          \ in cleaned:\n        is_range = bool(re.search(r'DATE\\s*(?:-|to|through|until)\\\
-          s*DATE', cleaned, re.I))\n    if len(found) == 2 and (is_range or range_detected):\n\
-          \        if (found[1] - found[0]).days > 370:\n            return set()\n\
-          \        return {found[0] + timedelta(days=i) for i in range((found[1] -\
-          \ found[0]).days + 1)}\n    return set(found)\n\n\ndef time_ranges(phrase):\n\
-          \    result=[]\n    for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\\
-          d)\\s*(?:-|–|—|to|至|~)\\s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n\
-          \        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n    pattern=r'(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n    for period,a,am,end_period,b,bm\
-          \ in re.findall(pattern,phrase):\n        ah,bh=int(a),int(b)\n        if\
-          \ period in ('下午','晚上','傍晚') and ah<12:ah+=12\n        if (end_period or\
-          \ period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n        result.append((ah*60+int(am\
-          \ or 0),bh*60+int(bm or 0)))\n    for a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\\
-          d)(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\\
-          s*(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n\
-          \        h1=int(a)%12+(12 if ap.lower().startswith('p') else 0); h2=int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0)\n        if (h1*60+int(am_ or 0),\
-          \ h2*60+int(bm_ or 0)) not in result:\n            result.append((h1*60+int(am_\
-          \ or 0), h2*60+int(bm_ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\\
-          d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\\
-          .m\\.|p\\.m\\.)',phrase,re.I):\n        result.append(((int(a)%12+(12 if\
-          \ ap.lower().startswith('p') else 0))*60,\n                       (int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0))*60))\n    return result\n\n\ndef\
-          \ minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
-          d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
+          \ months[mon.lower()], int(b)))\n    if not found and len(set(re.findall(r'\\\
+          b(20\\d{2})\\b', phrase))) == 1:\n        # Year stated once in the same\
+          \ sentence, e.g. \"the 2026 Expo runs from 3 to 5 December\".\n        year\
+          \ = int(re.search(r'\\b(20\\d{2})\\b', phrase).group(1))\n        m = re.search(r'\\\
+          b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'\\b',\
+          \ phrase, re.I) or None\n        if m:\n            a, b, mon = m.groups()\n\
+          \            found = [date(year, months[mon.lower()], int(a))] + ([date(year,\
+          \ months[mon.lower()], int(b))] if b else [])\n        else:\n         \
+          \   m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\\
+          s*(\\d{1,2}))?\\b', phrase, re.I)\n            if m:\n                mon,\
+          \ a, b = m.groups()\n                found = [date(year, months[mon.lower()],\
+          \ int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n\
+          \    found = sorted(set(found))\n    if not found or len(found) > 2:\n \
+          \       return set()\n    # A two-date list is not a continuous date range.\n\
+          \    is_range = bool(re.search(r'\\bto\\b|\\bthrough\\b|\\buntil\\b|\\d\\\
+          s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n    # ISO hyphens alone must not\
+          \ make \"date and date\" a range.\n    cleaned = re.sub(r'20\\d{2}-\\d{1,2}-\\\
+          d{1,2}', 'DATE', phrase)\n    if 'DATE' in cleaned:\n        is_range =\
+          \ bool(re.search(r'DATE\\s*(?:-|to|through|until)\\s*DATE', cleaned, re.I))\n\
+          \    if len(found) == 2 and (is_range or range_detected):\n        if (found[1]\
+          \ - found[0]).days > 370:\n            return set()\n        return {found[0]\
+          \ + timedelta(days=i) for i in range((found[1] - found[0]).days + 1)}\n\
+          \    return set(found)\n\n\ndef time_ranges(phrase):\n    result=[]\n  \
+          \  for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\d)\\s*(?:-|–|—|to|至|~)\\\
+          s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n\
+          \    pattern=r'(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\\
+          s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n\
+          \    for period,a,am,end_period,b,bm in re.findall(pattern,phrase):\n  \
+          \      ah,bh=int(a),int(b)\n        if period in ('下午','晚上','傍晚') and ah<12:ah+=12\n\
+          \        if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n\
+          \        result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))\n    for\
+          \ a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\d)(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n        h1=int(a)%12+(12 if\
+          \ ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0)\n        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in\
+          \ result:\n            result.append((h1*60+int(am_ or 0), h2*60+int(bm_\
+          \ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\d{1,2})\\s*(am|pm|a\\\
+          .m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\\
+          .)',phrase,re.I):\n        result.append(((int(a)%12+(12 if ap.lower().startswith('p')\
+          \ else 0))*60,\n                       (int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0))*60))\n    return result\n\n\ndef minutes(value):\n    if not\
+          \ isinstance(value, str) or not re.fullmatch(r'(?:[01]\\d|2[0-3]):[0-5]\\\
+          d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
           \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
           \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
           \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
@@ -1727,8 +1779,10 @@ workflow:
           from urllib.parse import urlparse, quote\n\n\ndef norm(value):\n    return\
           \ re.sub(r'[^\\w]+', ' ', str(value).casefold()).strip()\n\n\ndef coverage(part,\
           \ whole):\n    \"\"\"Share of part's word tokens that occur in whole (CJK\
-          \ counted per character).\"\"\"\n    toks = lambda v: re.findall(r'[\\u4e00-\\\
-          u9fff]|[^\\W_\\u4e00-\\u9fff]+', norm(v))\n    a, b = toks(part), set(toks(whole))\n\
+          \ counted per character).\"\"\"\n    stem = lambda t: t[:-1] if len(t) >\
+          \ 3 and t.endswith('s') and not t.endswith('ss') else t   # temples -> temple\n\
+          \    toks = lambda v: [stem(t) for t in re.findall(r'[\\u4e00-\\u9fff]|[^\\\
+          W_\\u4e00-\\u9fff]+', norm(v))]\n    a, b = toks(part), set(toks(whole))\n\
           \    return sum(t in b for t in a) / len(a) if a else 0.0\n\n\ndef ground(quote,\
           \ source, max_len=800, threshold=0.8):\n    \"\"\"Return the real source\
           \ passage a quoted excerpt came from, or '' if none covers it.\n    Models\
@@ -1757,10 +1811,16 @@ workflow:
           \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
-          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
-          \ fallback):\n    if not isinstance(value, str):\n        return fallback\n\
-          \    try:\n        return json.loads(re.sub(r'^```(?:json)?\\s*|\\s*```$',\
-          \ '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
+          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef date_passage(name,\
+          \ source, claimed):\n    \"\"\"Real source sentence that names the event\
+          \ and proves every claimed date, or ''.\"\"\"\n    segs = [x.strip() for\
+          \ x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\u3002\\\
+          uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s|:\\s', str(source)) if x.strip()]\n\
+          \    for seg in segs:\n        if 20 <= len(seg) <= 800 and coverage(name,\
+          \ seg) >= 0.5 and claimed and claimed <= date_set(seg):\n            return\
+          \ seg\n    return ''\n\n\ndef parse_json(value, fallback):\n    if not isinstance(value,\
+          \ str):\n        return fallback\n    try:\n        return json.loads(re.sub(r'^```(?:json)?\\\
+          s*|\\s*```$', '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
           \        return fallback\n\n\ndef safe_url(value):\n    if not isinstance(value,\
           \ str) or len(value) > 2048 or any(ord(c) < 33 for c in value):\n      \
           \  return ''\n    try:\n        p = urlparse(value)\n        if p.scheme\
@@ -1812,38 +1872,50 @@ workflow:
           s+(20\\d{2})\\b', phrase, re.I)\n            if m:\n                mon,\
           \ a, b, year = m.groups()\n                found = [date(int(year), months[mon.lower()],\
           \ int(a))]\n                if b:\n                    found.append(date(int(year),\
-          \ months[mon.lower()], int(b)))\n    found = sorted(set(found))\n    if\
-          \ not found or len(found) > 2:\n        return set()\n    # A two-date list\
-          \ is not a continuous date range.\n    is_range = bool(re.search(r'\\bto\\\
-          b|\\bthrough\\b|\\buntil\\b|\\d\\s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n\
-          \    # ISO hyphens alone must not make \"date and date\" a range.\n    cleaned\
-          \ = re.sub(r'20\\d{2}-\\d{1,2}-\\d{1,2}', 'DATE', phrase)\n    if 'DATE'\
-          \ in cleaned:\n        is_range = bool(re.search(r'DATE\\s*(?:-|to|through|until)\\\
-          s*DATE', cleaned, re.I))\n    if len(found) == 2 and (is_range or range_detected):\n\
-          \        if (found[1] - found[0]).days > 370:\n            return set()\n\
-          \        return {found[0] + timedelta(days=i) for i in range((found[1] -\
-          \ found[0]).days + 1)}\n    return set(found)\n\n\ndef time_ranges(phrase):\n\
-          \    result=[]\n    for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\\
-          d)\\s*(?:-|–|—|to|至|~)\\s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n\
-          \        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n    pattern=r'(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n    for period,a,am,end_period,b,bm\
-          \ in re.findall(pattern,phrase):\n        ah,bh=int(a),int(b)\n        if\
-          \ period in ('下午','晚上','傍晚') and ah<12:ah+=12\n        if (end_period or\
-          \ period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n        result.append((ah*60+int(am\
-          \ or 0),bh*60+int(bm or 0)))\n    for a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\\
-          d)(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\\
-          s*(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n\
-          \        h1=int(a)%12+(12 if ap.lower().startswith('p') else 0); h2=int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0)\n        if (h1*60+int(am_ or 0),\
-          \ h2*60+int(bm_ or 0)) not in result:\n            result.append((h1*60+int(am_\
-          \ or 0), h2*60+int(bm_ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\\
-          d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\\
-          .m\\.|p\\.m\\.)',phrase,re.I):\n        result.append(((int(a)%12+(12 if\
-          \ ap.lower().startswith('p') else 0))*60,\n                       (int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0))*60))\n    return result\n\n\ndef\
-          \ minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
-          d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
+          \ months[mon.lower()], int(b)))\n    if not found and len(set(re.findall(r'\\\
+          b(20\\d{2})\\b', phrase))) == 1:\n        # Year stated once in the same\
+          \ sentence, e.g. \"the 2026 Expo runs from 3 to 5 December\".\n        year\
+          \ = int(re.search(r'\\b(20\\d{2})\\b', phrase).group(1))\n        m = re.search(r'\\\
+          b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'\\b',\
+          \ phrase, re.I) or None\n        if m:\n            a, b, mon = m.groups()\n\
+          \            found = [date(year, months[mon.lower()], int(a))] + ([date(year,\
+          \ months[mon.lower()], int(b))] if b else [])\n        else:\n         \
+          \   m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\\
+          s*(\\d{1,2}))?\\b', phrase, re.I)\n            if m:\n                mon,\
+          \ a, b = m.groups()\n                found = [date(year, months[mon.lower()],\
+          \ int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n\
+          \    found = sorted(set(found))\n    if not found or len(found) > 2:\n \
+          \       return set()\n    # A two-date list is not a continuous date range.\n\
+          \    is_range = bool(re.search(r'\\bto\\b|\\bthrough\\b|\\buntil\\b|\\d\\\
+          s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n    # ISO hyphens alone must not\
+          \ make \"date and date\" a range.\n    cleaned = re.sub(r'20\\d{2}-\\d{1,2}-\\\
+          d{1,2}', 'DATE', phrase)\n    if 'DATE' in cleaned:\n        is_range =\
+          \ bool(re.search(r'DATE\\s*(?:-|to|through|until)\\s*DATE', cleaned, re.I))\n\
+          \    if len(found) == 2 and (is_range or range_detected):\n        if (found[1]\
+          \ - found[0]).days > 370:\n            return set()\n        return {found[0]\
+          \ + timedelta(days=i) for i in range((found[1] - found[0]).days + 1)}\n\
+          \    return set(found)\n\n\ndef time_ranges(phrase):\n    result=[]\n  \
+          \  for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\d)\\s*(?:-|–|—|to|至|~)\\\
+          s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n\
+          \    pattern=r'(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\\
+          s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n\
+          \    for period,a,am,end_period,b,bm in re.findall(pattern,phrase):\n  \
+          \      ah,bh=int(a),int(b)\n        if period in ('下午','晚上','傍晚') and ah<12:ah+=12\n\
+          \        if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n\
+          \        result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))\n    for\
+          \ a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\d)(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n        h1=int(a)%12+(12 if\
+          \ ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0)\n        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in\
+          \ result:\n            result.append((h1*60+int(am_ or 0), h2*60+int(bm_\
+          \ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\d{1,2})\\s*(am|pm|a\\\
+          .m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\\
+          .)',phrase,re.I):\n        result.append(((int(a)%12+(12 if ap.lower().startswith('p')\
+          \ else 0))*60,\n                       (int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0))*60))\n    return result\n\n\ndef minutes(value):\n    if not\
+          \ isinstance(value, str) or not re.fullmatch(r'(?:[01]\\d|2[0-3]):[0-5]\\\
+          d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
           \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
           \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
           \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
@@ -1998,56 +2070,66 @@ workflow:
           \ == 1 else '')\n            if candidate_city not in cities:\n        \
           \        raise ValueError('candidate city must be one of the requested destinations')\n\
           \            dq = str(c.get('date_evidence') or '').strip()\n          \
-          \  if kind == 'event':\n                if not dq or len(dq) > 800 or norm(dq)\
-          \ not in corpus or coverage(name, s['title'] + ' ' + dq + ' ' + evidence)\
-          \ < 0.75:\n                    raise ValueError('event date excerpt must\
-          \ name this event and appear in the source')\n                a, b = date.fromisoformat(c.get('start',\
-          \ '')), date.fromisoformat(c.get('end', ''))\n                proven = date_set(dq)\n\
-          \                claimed = {a + timedelta(days=i) for i in range((b-a).days+1)}\
-          \ if 0 <= (b-a).days <= 370 else set()\n                if not claimed or\
-          \ not claimed.issubset(proven):\n                    raise ValueError('claimed\
-          \ dates are not independently supported by the explicit date excerpt')\n\
-          \                allowed = [d for d in days if date.fromisoformat(d) in\
-          \ claimed]\n                if not allowed:\n                    raise ValueError('event\
-          \ is outside the trip')\n            elif kind == 'attraction':\n      \
-          \          if req:\n                    raise ValueError('a required event\
-          \ cannot be relabelled as a permanent attraction')\n                allowed\
-          \ = days.copy()\n            else:\n                raise ValueError('unsupported\
-          \ kind')\n            if req:\n                # Identity: the requirement\
-          \ (or an explicit alias) must be named by the same source, and the\n   \
-          \             # event city must be named too, so a similarly named event\
-          \ elsewhere cannot satisfy it.\n                if not mentions(s['title']\
-          \ + ' ' + evidence + ' ' + dq + ' ' + name, req):\n                    raise\
-          \ ValueError('required-event identity is not supported by the evidence')\n\
-          \                if not mentions(s['title'] + ' ' + s['text'], candidate_city):\n\
-          \                    raise ValueError('source does not place the required\
-          \ event in the stated city')\n            te = str(c.get('time_evidence')\
-          \ or '')\n            op, cl = c.get('opening_time'), c.get('closing_time')\n\
-          \            window_start, window_end, hours_verified = 9*60, 18*60, False\n\
-          \            if op or cl:\n                if minutes(op) is None or minutes(cl)\
-          \ is None or minutes(cl) <= minutes(op):\n                    raise ValueError('invalid\
-          \ opening window')\n                if te and norm(te) in corpus and (minutes(op),\
-          \ minutes(cl)) in time_ranges(te):\n                    window_start, window_end,\
-          \ hours_verified = minutes(op), minutes(cl), True\n                else:\n\
-          \                    # Hours not provable from the source: keep the stop,\
-          \ mark hours unverified.\n                    c['opening_time'] = c['closing_time']\
-          \ = ''\n            # Weekly closures: from an explicit cited excerpt and\
-          \ from the evidence itself.\n            ce = str(c.get('closure_evidence')\
-          \ or '')\n            if ce and norm(ce) not in corpus:\n              \
-          \  raise ValueError('closure excerpt is not in the cited source')\n    \
-          \        closed = closed_weekdays(ce + ' ' + evidence + ' ' + te)\n    \
-          \        allowed = [d for d in allowed if date.fromisoformat(d).weekday()\
-          \ not in closed]\n            allowed = [d for d in allowed if not today\
-          \ or d >= today]\n            if not allowed:\n                raise ValueError('closed\
-          \ on every eligible trip day')\n            evening = kind == 'event' and\
-          \ (is_evening(name + ' ' + evidence) or (hours_verified and window_start\
-          \ >= 17*60))\n            # One place under several names must not inflate\
-          \ coverage.\n            keys = {'name:' + norm_id(name).strip()} | ({'venue:'\
-          \ + norm_id(venue).strip()} if kind == 'attraction' else set())\n      \
-          \      if keys & seen:\n                continue\n            seen |= keys\n\
-          \            try:\n                duration = max(30, min(int(c.get('duration_minutes',\
-          \ 75)), 240))\n            except (TypeError, ValueError, OverflowError):\n\
-          \                duration = 75\n            if req:\n                req_status[req]['status']\
+          \  if kind == 'event' and c.get('start') and c.get('end'):\n           \
+          \     try:\n                    a0, b0 = date.fromisoformat(c['start']),\
+          \ date.fromisoformat(c['end'])\n                    want = {a0 + timedelta(days=i)\
+          \ for i in range((b0-a0).days+1)} if 0 <= (b0-a0).days <= 370 else set()\n\
+          \                except ValueError:\n                    want = set()\n\
+          \                if want and not (dq and norm(dq) in corpus and want <=\
+          \ date_set(dq)):\n                    # Model date quote is a paraphrase:\
+          \ use the real sentence naming the event that proves the dates.\n      \
+          \              dq = c['date_evidence'] = date_passage(name, raw, want) or\
+          \ dq\n            if kind == 'event':\n                if not dq or len(dq)\
+          \ > 800 or norm(dq) not in corpus or coverage(name, s['title'] + ' ' + dq\
+          \ + ' ' + evidence) < 0.75:\n                    raise ValueError('event\
+          \ date excerpt must name this event and appear in the source')\n       \
+          \         a, b = date.fromisoformat(c.get('start', '')), date.fromisoformat(c.get('end',\
+          \ ''))\n                proven = date_set(dq)\n                claimed =\
+          \ {a + timedelta(days=i) for i in range((b-a).days+1)} if 0 <= (b-a).days\
+          \ <= 370 else set()\n                if not claimed or not claimed.issubset(proven):\n\
+          \                    raise ValueError('claimed dates are not independently\
+          \ supported by the explicit date excerpt')\n                allowed = [d\
+          \ for d in days if date.fromisoformat(d) in claimed]\n                if\
+          \ not allowed:\n                    raise ValueError('event is outside the\
+          \ trip')\n            elif kind == 'attraction':\n                if req:\n\
+          \                    raise ValueError('a required event cannot be relabelled\
+          \ as a permanent attraction')\n                allowed = days.copy()\n \
+          \           else:\n                raise ValueError('unsupported kind')\n\
+          \            if req:\n                # Identity: the requirement (or an\
+          \ explicit alias) must be named by the same source, and the\n          \
+          \      # event city must be named too, so a similarly named event elsewhere\
+          \ cannot satisfy it.\n                if not mentions(s['title'] + ' ' +\
+          \ evidence + ' ' + dq + ' ' + name, req):\n                    raise ValueError('required-event\
+          \ identity is not supported by the evidence')\n                if not mentions(s['title']\
+          \ + ' ' + s['text'], candidate_city):\n                    raise ValueError('source\
+          \ does not place the required event in the stated city')\n            te\
+          \ = str(c.get('time_evidence') or '')\n            op, cl = c.get('opening_time'),\
+          \ c.get('closing_time')\n            window_start, window_end, hours_verified\
+          \ = 9*60, 18*60, False\n            if op or cl:\n                if minutes(op)\
+          \ is None or minutes(cl) is None or minutes(cl) <= minutes(op):\n      \
+          \              raise ValueError('invalid opening window')\n            \
+          \    if te and norm(te) in corpus and (minutes(op), minutes(cl)) in time_ranges(te):\n\
+          \                    window_start, window_end, hours_verified = minutes(op),\
+          \ minutes(cl), True\n                else:\n                    # Hours\
+          \ not provable from the source: keep the stop, mark hours unverified.\n\
+          \                    c['opening_time'] = c['closing_time'] = ''\n      \
+          \      # Weekly closures: from an explicit cited excerpt and from the evidence\
+          \ itself.\n            ce = str(c.get('closure_evidence') or '')\n     \
+          \       if ce and norm(ce) not in corpus:\n                raise ValueError('closure\
+          \ excerpt is not in the cited source')\n            closed = closed_weekdays(ce\
+          \ + ' ' + evidence + ' ' + te)\n            allowed = [d for d in allowed\
+          \ if date.fromisoformat(d).weekday() not in closed]\n            allowed\
+          \ = [d for d in allowed if not today or d >= today]\n            if not\
+          \ allowed:\n                raise ValueError('closed on every eligible trip\
+          \ day')\n            evening = kind == 'event' and (is_evening(name + '\
+          \ ' + evidence) or (hours_verified and window_start >= 17*60))\n       \
+          \     # One place under several names must not inflate coverage.\n     \
+          \       keys = {'name:' + norm_id(name).strip()} | ({'venue:' + norm_id(venue).strip()}\
+          \ if kind == 'attraction' else set())\n            if keys & seen:\n   \
+          \             continue\n            seen |= keys\n            try:\n   \
+          \             duration = max(30, min(int(c.get('duration_minutes', 75)),\
+          \ 240))\n            except (TypeError, ValueError, OverflowError):\n  \
+          \              duration = 75\n            if req:\n                req_status[req]['status']\
           \ = 'evidence-verified'\n            candidates.append(dict(id=f'C{len(candidates)+1}',\
           \ name=name[:200], venue=venue[:200], description=evidence,\n          \
           \      kind=kind, source_url=s['url'], source_id=s['id'], evidence=evidence,\
@@ -2413,8 +2495,10 @@ workflow:
           from urllib.parse import urlparse, quote\n\n\ndef norm(value):\n    return\
           \ re.sub(r'[^\\w]+', ' ', str(value).casefold()).strip()\n\n\ndef coverage(part,\
           \ whole):\n    \"\"\"Share of part's word tokens that occur in whole (CJK\
-          \ counted per character).\"\"\"\n    toks = lambda v: re.findall(r'[\\u4e00-\\\
-          u9fff]|[^\\W_\\u4e00-\\u9fff]+', norm(v))\n    a, b = toks(part), set(toks(whole))\n\
+          \ counted per character).\"\"\"\n    stem = lambda t: t[:-1] if len(t) >\
+          \ 3 and t.endswith('s') and not t.endswith('ss') else t   # temples -> temple\n\
+          \    toks = lambda v: [stem(t) for t in re.findall(r'[\\u4e00-\\u9fff]|[^\\\
+          W_\\u4e00-\\u9fff]+', norm(v))]\n    a, b = toks(part), set(toks(whole))\n\
           \    return sum(t in b for t in a) / len(a) if a else 0.0\n\n\ndef ground(quote,\
           \ source, max_len=800, threshold=0.8):\n    \"\"\"Return the real source\
           \ passage a quoted excerpt came from, or '' if none covers it.\n    Models\
@@ -2443,10 +2527,16 @@ workflow:
           \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
-          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
-          \ fallback):\n    if not isinstance(value, str):\n        return fallback\n\
-          \    try:\n        return json.loads(re.sub(r'^```(?:json)?\\s*|\\s*```$',\
-          \ '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
+          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef date_passage(name,\
+          \ source, claimed):\n    \"\"\"Real source sentence that names the event\
+          \ and proves every claimed date, or ''.\"\"\"\n    segs = [x.strip() for\
+          \ x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\u3002\\\
+          uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s|:\\s', str(source)) if x.strip()]\n\
+          \    for seg in segs:\n        if 20 <= len(seg) <= 800 and coverage(name,\
+          \ seg) >= 0.5 and claimed and claimed <= date_set(seg):\n            return\
+          \ seg\n    return ''\n\n\ndef parse_json(value, fallback):\n    if not isinstance(value,\
+          \ str):\n        return fallback\n    try:\n        return json.loads(re.sub(r'^```(?:json)?\\\
+          s*|\\s*```$', '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
           \        return fallback\n\n\ndef safe_url(value):\n    if not isinstance(value,\
           \ str) or len(value) > 2048 or any(ord(c) < 33 for c in value):\n      \
           \  return ''\n    try:\n        p = urlparse(value)\n        if p.scheme\
@@ -2498,38 +2588,50 @@ workflow:
           s+(20\\d{2})\\b', phrase, re.I)\n            if m:\n                mon,\
           \ a, b, year = m.groups()\n                found = [date(int(year), months[mon.lower()],\
           \ int(a))]\n                if b:\n                    found.append(date(int(year),\
-          \ months[mon.lower()], int(b)))\n    found = sorted(set(found))\n    if\
-          \ not found or len(found) > 2:\n        return set()\n    # A two-date list\
-          \ is not a continuous date range.\n    is_range = bool(re.search(r'\\bto\\\
-          b|\\bthrough\\b|\\buntil\\b|\\d\\s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n\
-          \    # ISO hyphens alone must not make \"date and date\" a range.\n    cleaned\
-          \ = re.sub(r'20\\d{2}-\\d{1,2}-\\d{1,2}', 'DATE', phrase)\n    if 'DATE'\
-          \ in cleaned:\n        is_range = bool(re.search(r'DATE\\s*(?:-|to|through|until)\\\
-          s*DATE', cleaned, re.I))\n    if len(found) == 2 and (is_range or range_detected):\n\
-          \        if (found[1] - found[0]).days > 370:\n            return set()\n\
-          \        return {found[0] + timedelta(days=i) for i in range((found[1] -\
-          \ found[0]).days + 1)}\n    return set(found)\n\n\ndef time_ranges(phrase):\n\
-          \    result=[]\n    for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\\
-          d)\\s*(?:-|–|—|to|至|~)\\s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n\
-          \        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n    pattern=r'(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n    for period,a,am,end_period,b,bm\
-          \ in re.findall(pattern,phrase):\n        ah,bh=int(a),int(b)\n        if\
-          \ period in ('下午','晚上','傍晚') and ah<12:ah+=12\n        if (end_period or\
-          \ period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n        result.append((ah*60+int(am\
-          \ or 0),bh*60+int(bm or 0)))\n    for a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\\
-          d)(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\\
-          s*(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n\
-          \        h1=int(a)%12+(12 if ap.lower().startswith('p') else 0); h2=int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0)\n        if (h1*60+int(am_ or 0),\
-          \ h2*60+int(bm_ or 0)) not in result:\n            result.append((h1*60+int(am_\
-          \ or 0), h2*60+int(bm_ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\\
-          d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\\
-          .m\\.|p\\.m\\.)',phrase,re.I):\n        result.append(((int(a)%12+(12 if\
-          \ ap.lower().startswith('p') else 0))*60,\n                       (int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0))*60))\n    return result\n\n\ndef\
-          \ minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
-          d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
+          \ months[mon.lower()], int(b)))\n    if not found and len(set(re.findall(r'\\\
+          b(20\\d{2})\\b', phrase))) == 1:\n        # Year stated once in the same\
+          \ sentence, e.g. \"the 2026 Expo runs from 3 to 5 December\".\n        year\
+          \ = int(re.search(r'\\b(20\\d{2})\\b', phrase).group(1))\n        m = re.search(r'\\\
+          b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'\\b',\
+          \ phrase, re.I) or None\n        if m:\n            a, b, mon = m.groups()\n\
+          \            found = [date(year, months[mon.lower()], int(a))] + ([date(year,\
+          \ months[mon.lower()], int(b))] if b else [])\n        else:\n         \
+          \   m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\\
+          s*(\\d{1,2}))?\\b', phrase, re.I)\n            if m:\n                mon,\
+          \ a, b = m.groups()\n                found = [date(year, months[mon.lower()],\
+          \ int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n\
+          \    found = sorted(set(found))\n    if not found or len(found) > 2:\n \
+          \       return set()\n    # A two-date list is not a continuous date range.\n\
+          \    is_range = bool(re.search(r'\\bto\\b|\\bthrough\\b|\\buntil\\b|\\d\\\
+          s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n    # ISO hyphens alone must not\
+          \ make \"date and date\" a range.\n    cleaned = re.sub(r'20\\d{2}-\\d{1,2}-\\\
+          d{1,2}', 'DATE', phrase)\n    if 'DATE' in cleaned:\n        is_range =\
+          \ bool(re.search(r'DATE\\s*(?:-|to|through|until)\\s*DATE', cleaned, re.I))\n\
+          \    if len(found) == 2 and (is_range or range_detected):\n        if (found[1]\
+          \ - found[0]).days > 370:\n            return set()\n        return {found[0]\
+          \ + timedelta(days=i) for i in range((found[1] - found[0]).days + 1)}\n\
+          \    return set(found)\n\n\ndef time_ranges(phrase):\n    result=[]\n  \
+          \  for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\d)\\s*(?:-|–|—|to|至|~)\\\
+          s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n\
+          \    pattern=r'(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\\
+          s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n\
+          \    for period,a,am,end_period,b,bm in re.findall(pattern,phrase):\n  \
+          \      ah,bh=int(a),int(b)\n        if period in ('下午','晚上','傍晚') and ah<12:ah+=12\n\
+          \        if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n\
+          \        result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))\n    for\
+          \ a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\d)(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n        h1=int(a)%12+(12 if\
+          \ ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0)\n        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in\
+          \ result:\n            result.append((h1*60+int(am_ or 0), h2*60+int(bm_\
+          \ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\d{1,2})\\s*(am|pm|a\\\
+          .m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\\
+          .)',phrase,re.I):\n        result.append(((int(a)%12+(12 if ap.lower().startswith('p')\
+          \ else 0))*60,\n                       (int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0))*60))\n    return result\n\n\ndef minutes(value):\n    if not\
+          \ isinstance(value, str) or not re.fullmatch(r'(?:[01]\\d|2[0-3]):[0-5]\\\
+          d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
           \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
           \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
           \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
@@ -2725,8 +2827,10 @@ workflow:
           from urllib.parse import urlparse, quote\n\n\ndef norm(value):\n    return\
           \ re.sub(r'[^\\w]+', ' ', str(value).casefold()).strip()\n\n\ndef coverage(part,\
           \ whole):\n    \"\"\"Share of part's word tokens that occur in whole (CJK\
-          \ counted per character).\"\"\"\n    toks = lambda v: re.findall(r'[\\u4e00-\\\
-          u9fff]|[^\\W_\\u4e00-\\u9fff]+', norm(v))\n    a, b = toks(part), set(toks(whole))\n\
+          \ counted per character).\"\"\"\n    stem = lambda t: t[:-1] if len(t) >\
+          \ 3 and t.endswith('s') and not t.endswith('ss') else t   # temples -> temple\n\
+          \    toks = lambda v: [stem(t) for t in re.findall(r'[\\u4e00-\\u9fff]|[^\\\
+          W_\\u4e00-\\u9fff]+', norm(v))]\n    a, b = toks(part), set(toks(whole))\n\
           \    return sum(t in b for t in a) / len(a) if a else 0.0\n\n\ndef ground(quote,\
           \ source, max_len=800, threshold=0.8):\n    \"\"\"Return the real source\
           \ passage a quoted excerpt came from, or '' if none covers it.\n    Models\
@@ -2755,10 +2859,16 @@ workflow:
           \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
-          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
-          \ fallback):\n    if not isinstance(value, str):\n        return fallback\n\
-          \    try:\n        return json.loads(re.sub(r'^```(?:json)?\\s*|\\s*```$',\
-          \ '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
+          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef date_passage(name,\
+          \ source, claimed):\n    \"\"\"Real source sentence that names the event\
+          \ and proves every claimed date, or ''.\"\"\"\n    segs = [x.strip() for\
+          \ x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\u3002\\\
+          uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s|:\\s', str(source)) if x.strip()]\n\
+          \    for seg in segs:\n        if 20 <= len(seg) <= 800 and coverage(name,\
+          \ seg) >= 0.5 and claimed and claimed <= date_set(seg):\n            return\
+          \ seg\n    return ''\n\n\ndef parse_json(value, fallback):\n    if not isinstance(value,\
+          \ str):\n        return fallback\n    try:\n        return json.loads(re.sub(r'^```(?:json)?\\\
+          s*|\\s*```$', '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
           \        return fallback\n\n\ndef safe_url(value):\n    if not isinstance(value,\
           \ str) or len(value) > 2048 or any(ord(c) < 33 for c in value):\n      \
           \  return ''\n    try:\n        p = urlparse(value)\n        if p.scheme\
@@ -2810,38 +2920,50 @@ workflow:
           s+(20\\d{2})\\b', phrase, re.I)\n            if m:\n                mon,\
           \ a, b, year = m.groups()\n                found = [date(int(year), months[mon.lower()],\
           \ int(a))]\n                if b:\n                    found.append(date(int(year),\
-          \ months[mon.lower()], int(b)))\n    found = sorted(set(found))\n    if\
-          \ not found or len(found) > 2:\n        return set()\n    # A two-date list\
-          \ is not a continuous date range.\n    is_range = bool(re.search(r'\\bto\\\
-          b|\\bthrough\\b|\\buntil\\b|\\d\\s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n\
-          \    # ISO hyphens alone must not make \"date and date\" a range.\n    cleaned\
-          \ = re.sub(r'20\\d{2}-\\d{1,2}-\\d{1,2}', 'DATE', phrase)\n    if 'DATE'\
-          \ in cleaned:\n        is_range = bool(re.search(r'DATE\\s*(?:-|to|through|until)\\\
-          s*DATE', cleaned, re.I))\n    if len(found) == 2 and (is_range or range_detected):\n\
-          \        if (found[1] - found[0]).days > 370:\n            return set()\n\
-          \        return {found[0] + timedelta(days=i) for i in range((found[1] -\
-          \ found[0]).days + 1)}\n    return set(found)\n\n\ndef time_ranges(phrase):\n\
-          \    result=[]\n    for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\\
-          d)\\s*(?:-|–|—|to|至|~)\\s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n\
-          \        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n    pattern=r'(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n    for period,a,am,end_period,b,bm\
-          \ in re.findall(pattern,phrase):\n        ah,bh=int(a),int(b)\n        if\
-          \ period in ('下午','晚上','傍晚') and ah<12:ah+=12\n        if (end_period or\
-          \ period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n        result.append((ah*60+int(am\
-          \ or 0),bh*60+int(bm or 0)))\n    for a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\\
-          d)(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\\
-          s*(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n\
-          \        h1=int(a)%12+(12 if ap.lower().startswith('p') else 0); h2=int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0)\n        if (h1*60+int(am_ or 0),\
-          \ h2*60+int(bm_ or 0)) not in result:\n            result.append((h1*60+int(am_\
-          \ or 0), h2*60+int(bm_ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\\
-          d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\\
-          .m\\.|p\\.m\\.)',phrase,re.I):\n        result.append(((int(a)%12+(12 if\
-          \ ap.lower().startswith('p') else 0))*60,\n                       (int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0))*60))\n    return result\n\n\ndef\
-          \ minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
-          d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
+          \ months[mon.lower()], int(b)))\n    if not found and len(set(re.findall(r'\\\
+          b(20\\d{2})\\b', phrase))) == 1:\n        # Year stated once in the same\
+          \ sentence, e.g. \"the 2026 Expo runs from 3 to 5 December\".\n        year\
+          \ = int(re.search(r'\\b(20\\d{2})\\b', phrase).group(1))\n        m = re.search(r'\\\
+          b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'\\b',\
+          \ phrase, re.I) or None\n        if m:\n            a, b, mon = m.groups()\n\
+          \            found = [date(year, months[mon.lower()], int(a))] + ([date(year,\
+          \ months[mon.lower()], int(b))] if b else [])\n        else:\n         \
+          \   m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\\
+          s*(\\d{1,2}))?\\b', phrase, re.I)\n            if m:\n                mon,\
+          \ a, b = m.groups()\n                found = [date(year, months[mon.lower()],\
+          \ int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n\
+          \    found = sorted(set(found))\n    if not found or len(found) > 2:\n \
+          \       return set()\n    # A two-date list is not a continuous date range.\n\
+          \    is_range = bool(re.search(r'\\bto\\b|\\bthrough\\b|\\buntil\\b|\\d\\\
+          s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n    # ISO hyphens alone must not\
+          \ make \"date and date\" a range.\n    cleaned = re.sub(r'20\\d{2}-\\d{1,2}-\\\
+          d{1,2}', 'DATE', phrase)\n    if 'DATE' in cleaned:\n        is_range =\
+          \ bool(re.search(r'DATE\\s*(?:-|to|through|until)\\s*DATE', cleaned, re.I))\n\
+          \    if len(found) == 2 and (is_range or range_detected):\n        if (found[1]\
+          \ - found[0]).days > 370:\n            return set()\n        return {found[0]\
+          \ + timedelta(days=i) for i in range((found[1] - found[0]).days + 1)}\n\
+          \    return set(found)\n\n\ndef time_ranges(phrase):\n    result=[]\n  \
+          \  for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\d)\\s*(?:-|–|—|to|至|~)\\\
+          s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n\
+          \    pattern=r'(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\\
+          s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n\
+          \    for period,a,am,end_period,b,bm in re.findall(pattern,phrase):\n  \
+          \      ah,bh=int(a),int(b)\n        if period in ('下午','晚上','傍晚') and ah<12:ah+=12\n\
+          \        if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n\
+          \        result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))\n    for\
+          \ a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\d)(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n        h1=int(a)%12+(12 if\
+          \ ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0)\n        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in\
+          \ result:\n            result.append((h1*60+int(am_ or 0), h2*60+int(bm_\
+          \ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\d{1,2})\\s*(am|pm|a\\\
+          .m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\\
+          .)',phrase,re.I):\n        result.append(((int(a)%12+(12 if ap.lower().startswith('p')\
+          \ else 0))*60,\n                       (int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0))*60))\n    return result\n\n\ndef minutes(value):\n    if not\
+          \ isinstance(value, str) or not re.fullmatch(r'(?:[01]\\d|2[0-3]):[0-5]\\\
+          d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
           \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
           \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
           \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
@@ -3641,8 +3763,10 @@ workflow:
           from urllib.parse import urlparse, quote\n\n\ndef norm(value):\n    return\
           \ re.sub(r'[^\\w]+', ' ', str(value).casefold()).strip()\n\n\ndef coverage(part,\
           \ whole):\n    \"\"\"Share of part's word tokens that occur in whole (CJK\
-          \ counted per character).\"\"\"\n    toks = lambda v: re.findall(r'[\\u4e00-\\\
-          u9fff]|[^\\W_\\u4e00-\\u9fff]+', norm(v))\n    a, b = toks(part), set(toks(whole))\n\
+          \ counted per character).\"\"\"\n    stem = lambda t: t[:-1] if len(t) >\
+          \ 3 and t.endswith('s') and not t.endswith('ss') else t   # temples -> temple\n\
+          \    toks = lambda v: [stem(t) for t in re.findall(r'[\\u4e00-\\u9fff]|[^\\\
+          W_\\u4e00-\\u9fff]+', norm(v))]\n    a, b = toks(part), set(toks(whole))\n\
           \    return sum(t in b for t in a) / len(a) if a else 0.0\n\n\ndef ground(quote,\
           \ source, max_len=800, threshold=0.8):\n    \"\"\"Return the real source\
           \ passage a quoted excerpt came from, or '' if none covers it.\n    Models\
@@ -3671,10 +3795,16 @@ workflow:
           \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
-          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
-          \ fallback):\n    if not isinstance(value, str):\n        return fallback\n\
-          \    try:\n        return json.loads(re.sub(r'^```(?:json)?\\s*|\\s*```$',\
-          \ '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
+          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef date_passage(name,\
+          \ source, claimed):\n    \"\"\"Real source sentence that names the event\
+          \ and proves every claimed date, or ''.\"\"\"\n    segs = [x.strip() for\
+          \ x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\u3002\\\
+          uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s|:\\s', str(source)) if x.strip()]\n\
+          \    for seg in segs:\n        if 20 <= len(seg) <= 800 and coverage(name,\
+          \ seg) >= 0.5 and claimed and claimed <= date_set(seg):\n            return\
+          \ seg\n    return ''\n\n\ndef parse_json(value, fallback):\n    if not isinstance(value,\
+          \ str):\n        return fallback\n    try:\n        return json.loads(re.sub(r'^```(?:json)?\\\
+          s*|\\s*```$', '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
           \        return fallback\n\n\ndef safe_url(value):\n    if not isinstance(value,\
           \ str) or len(value) > 2048 or any(ord(c) < 33 for c in value):\n      \
           \  return ''\n    try:\n        p = urlparse(value)\n        if p.scheme\
@@ -3726,38 +3856,50 @@ workflow:
           s+(20\\d{2})\\b', phrase, re.I)\n            if m:\n                mon,\
           \ a, b, year = m.groups()\n                found = [date(int(year), months[mon.lower()],\
           \ int(a))]\n                if b:\n                    found.append(date(int(year),\
-          \ months[mon.lower()], int(b)))\n    found = sorted(set(found))\n    if\
-          \ not found or len(found) > 2:\n        return set()\n    # A two-date list\
-          \ is not a continuous date range.\n    is_range = bool(re.search(r'\\bto\\\
-          b|\\bthrough\\b|\\buntil\\b|\\d\\s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n\
-          \    # ISO hyphens alone must not make \"date and date\" a range.\n    cleaned\
-          \ = re.sub(r'20\\d{2}-\\d{1,2}-\\d{1,2}', 'DATE', phrase)\n    if 'DATE'\
-          \ in cleaned:\n        is_range = bool(re.search(r'DATE\\s*(?:-|to|through|until)\\\
-          s*DATE', cleaned, re.I))\n    if len(found) == 2 and (is_range or range_detected):\n\
-          \        if (found[1] - found[0]).days > 370:\n            return set()\n\
-          \        return {found[0] + timedelta(days=i) for i in range((found[1] -\
-          \ found[0]).days + 1)}\n    return set(found)\n\n\ndef time_ranges(phrase):\n\
-          \    result=[]\n    for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\\
-          d)\\s*(?:-|–|—|to|至|~)\\s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n\
-          \        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n    pattern=r'(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\\
-          s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n    for period,a,am,end_period,b,bm\
-          \ in re.findall(pattern,phrase):\n        ah,bh=int(a),int(b)\n        if\
-          \ period in ('下午','晚上','傍晚') and ah<12:ah+=12\n        if (end_period or\
-          \ period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n        result.append((ah*60+int(am\
-          \ or 0),bh*60+int(bm or 0)))\n    for a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\\
-          d)(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\\
-          s*(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n\
-          \        h1=int(a)%12+(12 if ap.lower().startswith('p') else 0); h2=int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0)\n        if (h1*60+int(am_ or 0),\
-          \ h2*60+int(bm_ or 0)) not in result:\n            result.append((h1*60+int(am_\
-          \ or 0), h2*60+int(bm_ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\\
-          d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\\
-          .m\\.|p\\.m\\.)',phrase,re.I):\n        result.append(((int(a)%12+(12 if\
-          \ ap.lower().startswith('p') else 0))*60,\n                       (int(b)%12+(12\
-          \ if bp.lower().startswith('p') else 0))*60))\n    return result\n\n\ndef\
-          \ minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
-          d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
+          \ months[mon.lower()], int(b)))\n    if not found and len(set(re.findall(r'\\\
+          b(20\\d{2})\\b', phrase))) == 1:\n        # Year stated once in the same\
+          \ sentence, e.g. \"the 2026 Expo runs from 3 to 5 December\".\n        year\
+          \ = int(re.search(r'\\b(20\\d{2})\\b', phrase).group(1))\n        m = re.search(r'\\\
+          b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'\\b',\
+          \ phrase, re.I) or None\n        if m:\n            a, b, mon = m.groups()\n\
+          \            found = [date(year, months[mon.lower()], int(a))] + ([date(year,\
+          \ months[mon.lower()], int(b))] if b else [])\n        else:\n         \
+          \   m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\\
+          s*(\\d{1,2}))?\\b', phrase, re.I)\n            if m:\n                mon,\
+          \ a, b = m.groups()\n                found = [date(year, months[mon.lower()],\
+          \ int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n\
+          \    found = sorted(set(found))\n    if not found or len(found) > 2:\n \
+          \       return set()\n    # A two-date list is not a continuous date range.\n\
+          \    is_range = bool(re.search(r'\\bto\\b|\\bthrough\\b|\\buntil\\b|\\d\\\
+          s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n    # ISO hyphens alone must not\
+          \ make \"date and date\" a range.\n    cleaned = re.sub(r'20\\d{2}-\\d{1,2}-\\\
+          d{1,2}', 'DATE', phrase)\n    if 'DATE' in cleaned:\n        is_range =\
+          \ bool(re.search(r'DATE\\s*(?:-|to|through|until)\\s*DATE', cleaned, re.I))\n\
+          \    if len(found) == 2 and (is_range or range_detected):\n        if (found[1]\
+          \ - found[0]).days > 370:\n            return set()\n        return {found[0]\
+          \ + timedelta(days=i) for i in range((found[1] - found[0]).days + 1)}\n\
+          \    return set(found)\n\n\ndef time_ranges(phrase):\n    result=[]\n  \
+          \  for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\d)\\s*(?:-|–|—|to|至|~)\\\
+          s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n\
+          \    pattern=r'(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\\
+          s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n\
+          \    for period,a,am,end_period,b,bm in re.findall(pattern,phrase):\n  \
+          \      ah,bh=int(a),int(b)\n        if period in ('下午','晚上','傍晚') and ah<12:ah+=12\n\
+          \        if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n\
+          \        result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))\n    for\
+          \ a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\d)(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n        h1=int(a)%12+(12 if\
+          \ ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0)\n        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in\
+          \ result:\n            result.append((h1*60+int(am_ or 0), h2*60+int(bm_\
+          \ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\d{1,2})\\s*(am|pm|a\\\
+          .m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\\
+          .)',phrase,re.I):\n        result.append(((int(a)%12+(12 if ap.lower().startswith('p')\
+          \ else 0))*60,\n                       (int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0))*60))\n    return result\n\n\ndef minutes(value):\n    if not\
+          \ isinstance(value, str) or not re.fullmatch(r'(?:[01]\\d|2[0-3]):[0-5]\\\
+          d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
           \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
           \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
           \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
@@ -4316,11 +4458,16 @@ workflow:
             fewer places.
 
 
-            Already proposed (do not repeat any of these places): {{#1795700000006.text#}}
+            Places already proposed (skip every one of these; do not rename them to
+            get around this):
 
-            Return ONLY additional attraction candidates that are not in that list,
-            in the same JSON format, at least 15 if the sources name that many. Return
-            {"candidates":[]} if there are none.'
+            {{#1795700000060.names#}}
+
+            From the attraction sources, return ONLY other places, in the same JSON
+            format: each name must be the specific place''s own name as written in
+            the source (a museum, temple, park, street, village, island, market),
+            never a city name. Aim for at least 15 if the sources name that many.
+            Return {"candidates":[]} if there are none.'
         selected: false
         title: Add more attractions
         type: llm
@@ -4343,6 +4490,248 @@ workflow:
         y: 380
       positionAbsolute:
         x: 1200
+        y: 200
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        code: "import json\nimport re\nimport html\nfrom datetime import date, timedelta\n\
+          from urllib.parse import urlparse, quote\n\n\ndef norm(value):\n    return\
+          \ re.sub(r'[^\\w]+', ' ', str(value).casefold()).strip()\n\n\ndef coverage(part,\
+          \ whole):\n    \"\"\"Share of part's word tokens that occur in whole (CJK\
+          \ counted per character).\"\"\"\n    stem = lambda t: t[:-1] if len(t) >\
+          \ 3 and t.endswith('s') and not t.endswith('ss') else t   # temples -> temple\n\
+          \    toks = lambda v: [stem(t) for t in re.findall(r'[\\u4e00-\\u9fff]|[^\\\
+          W_\\u4e00-\\u9fff]+', norm(v))]\n    a, b = toks(part), set(toks(whole))\n\
+          \    return sum(t in b for t in a) / len(a) if a else 0.0\n\n\ndef ground(quote,\
+          \ source, max_len=800, threshold=0.8):\n    \"\"\"Return the real source\
+          \ passage a quoted excerpt came from, or '' if none covers it.\n    Models\
+          \ often paraphrase 'exact' excerpts; we keep only text that is really in\
+          \ the source.\"\"\"\n    quote = str(quote or '').strip()\n    if not norm(quote):\n\
+          \        return ''\n    if norm(quote) in norm(source):\n        return\
+          \ quote\n    segs = [x.strip() for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\\
+          .)(?<!\\bDr\\.)(?<=[.!?\\u3002\\uff01\\uff1f])\\s+|\\n+', str(source)) if\
+          \ x.strip()]\n    best, best_cov = '', 0.0\n    for i in range(len(segs)):\n\
+          \        win = ''\n        for j in range(i, min(i + 3, len(segs))):\n \
+          \           win = (win + ' ' + segs[j]).strip()\n            if len(win)\
+          \ > max_len:\n                break\n            cov = coverage(quote, win)\n\
+          \            if cov > best_cov or (cov == best_cov and best and len(win)\
+          \ < len(best)):\n                best, best_cov = win, cov\n    return best\
+          \ if best_cov >= threshold else ''\n\n\ndef name_passage(name, venue, source,\
+          \ max_len=600):\n    \"\"\"Real source sentence that best names this place\
+          \ (used when a model quote cannot be matched).\"\"\"\n    segs = [x.strip()\
+          \ for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\\
+          u3002\\uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n\
+          \    best, score = '', 0.0\n    for seg in segs:\n        if len(seg) <\
+          \ 20 or len(seg) > max_len:\n            continue\n        sc = coverage(name,\
+          \ seg) + 0.5 * coverage(venue, seg)\n        if sc > score:\n          \
+          \  best, score = seg, sc\n    return best if best and coverage(name, best)\
+          \ >= 0.75 else ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named\
+          \ place in the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\
+          \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
+          b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
+          \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
+          \ str(source))\n    return m.group(1) if m else ''\n\n\ndef date_passage(name,\
+          \ source, claimed):\n    \"\"\"Real source sentence that names the event\
+          \ and proves every claimed date, or ''.\"\"\"\n    segs = [x.strip() for\
+          \ x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\u3002\\\
+          uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s|:\\s', str(source)) if x.strip()]\n\
+          \    for seg in segs:\n        if 20 <= len(seg) <= 800 and coverage(name,\
+          \ seg) >= 0.5 and claimed and claimed <= date_set(seg):\n            return\
+          \ seg\n    return ''\n\n\ndef parse_json(value, fallback):\n    if not isinstance(value,\
+          \ str):\n        return fallback\n    try:\n        return json.loads(re.sub(r'^```(?:json)?\\\
+          s*|\\s*```$', '', value.strip(), flags=re.I))\n    except (ValueError, TypeError):\n\
+          \        return fallback\n\n\ndef safe_url(value):\n    if not isinstance(value,\
+          \ str) or len(value) > 2048 or any(ord(c) < 33 for c in value):\n      \
+          \  return ''\n    try:\n        p = urlparse(value)\n        if p.scheme\
+          \ not in ('http', 'https') or not p.hostname or p.username or p.password:\n\
+          \            return ''\n        if p.hostname in ('localhost', '127.0.0.1',\
+          \ '::1'):\n            return ''\n        return quote(value, safe=':/?=&%#@+;,~!$*-._')\n\
+          \    except ValueError:\n        return ''\n\n\ndef md(value):\n    value\
+          \ = html.escape(str(value).replace('\\n', ' ').replace('\\r', ' '))\n  \
+          \  return re.sub(r'([\\\\`*_{}\\[\\]()#!|>])', r'\\\\\\1', value)\n\n\n\
+          def date_set(phrase):\n    \"\"\"Accept only explicit, supported date expressions.\
+          \ Never infer a year.\"\"\"\n    phrase = phrase.replace('–', '-').replace('—',\
+          \ '-').replace('至', ' to ')\n    found = []\n    range_detected = False\n\
+          \    # Explicit Chinese ranges may omit the repeated month/year on the end\
+          \ day.\n    pattern = r'(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日?\\s*(?:to|到|-)\\\
+          s*(?:(20\\d{2})年\\s*)?(?:(\\d{1,2})月\\s*)?(\\d{1,2})日'\n    for m in re.finditer(pattern,phrase):\n\
+          \        y,mo,day,ey,em,ed=m.groups()\n        end_month=int(em or mo)\n\
+          \        end_year=int(ey) if ey else int(y)+(end_month<int(mo))\n      \
+          \  found.extend([date(int(y),int(mo),int(day)),date(end_year,end_month,int(ed))])\n\
+          \        range_detected=True\n    for m in re.finditer(r'\\b(20\\d{2})-(\\\
+          d{1,2})-(\\d{1,2})\\b', phrase):\n        found.append(date(*map(int, m.groups())))\n\
+          \    for m in re.finditer(r'(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日?',\
+          \ phrase):\n        found.append(date(*map(int, m.groups())))\n    months\
+          \ = {name.lower(): i for i, name in enumerate(\n        ('January', 'February',\
+          \ 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',\
+          \ 'November', 'December'), 1)}\n    month_pattern = '(' + '|'.join(months)\
+          \ + ')'\n    if not found:\n        # Cross-month / cross-year: December\
+          \ 30, 2026 - January 2, 2027; 30 December 2026 to 2 January 2027;\n    \
+          \    # December 30 - January 2, 2027 (start year inferred only from the\
+          \ explicit end year).\n        mp = month_pattern\n        for m in re.finditer(r'\\\
+          b' + mp + r'\\s+(\\d{1,2})(?:,?\\s+(20\\d{2}))?\\s*(?:-|to|through|until)\\\
+          s*' + mp + r'\\s+(\\d{1,2}),?\\s+(20\\d{2})\\b', phrase, re.I):\n      \
+          \      m1, d1, y1, m2, d2, y2 = m.groups()\n            sy = int(y1) if\
+          \ y1 else int(y2) - (months[m2.lower()] < months[m1.lower()])\n        \
+          \    found = [date(sy, months[m1.lower()], int(d1)), date(int(y2), months[m2.lower()],\
+          \ int(d2))]\n            range_detected = True\n        for m in re.finditer(r'\\\
+          b(\\d{1,2})\\s+' + mp + r'(?:\\s+(20\\d{2}))?\\s*(?:-|to|through|until)\\\
+          s*(\\d{1,2})\\s+' + mp + r'\\s+(20\\d{2})\\b', phrase, re.I):\n        \
+          \    d1, m1, y1, d2, m2, y2 = m.groups()\n            sy = int(y1) if y1\
+          \ else int(y2) - (months[m2.lower()] < months[m1.lower()])\n           \
+          \ found = [date(sy, months[m1.lower()], int(d1)), date(int(y2), months[m2.lower()],\
+          \ int(d2))]\n            range_detected = True\n    if not found:\n    \
+          \    # 28-29 November 2026, 28 November 2026, November 28-29, 2026.\n  \
+          \      m = re.search(r'\\b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+'\
+          \ + month_pattern + r'[, ]+\\s*(20\\d{2})\\b', phrase, re.I)\n        if\
+          \ m:\n            a, b, mon, year = m.groups()\n            found = [date(int(year),\
+          \ months[mon.lower()], int(a))]\n            if b:\n                found.append(date(int(year),\
+          \ months[mon.lower()], int(b)))\n        else:\n            m = re.search(r'\\\
+          b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?[,]?\\\
+          s+(20\\d{2})\\b', phrase, re.I)\n            if m:\n                mon,\
+          \ a, b, year = m.groups()\n                found = [date(int(year), months[mon.lower()],\
+          \ int(a))]\n                if b:\n                    found.append(date(int(year),\
+          \ months[mon.lower()], int(b)))\n    if not found and len(set(re.findall(r'\\\
+          b(20\\d{2})\\b', phrase))) == 1:\n        # Year stated once in the same\
+          \ sentence, e.g. \"the 2026 Expo runs from 3 to 5 December\".\n        year\
+          \ = int(re.search(r'\\b(20\\d{2})\\b', phrase).group(1))\n        m = re.search(r'\\\
+          b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'\\b',\
+          \ phrase, re.I) or None\n        if m:\n            a, b, mon = m.groups()\n\
+          \            found = [date(year, months[mon.lower()], int(a))] + ([date(year,\
+          \ months[mon.lower()], int(b))] if b else [])\n        else:\n         \
+          \   m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\\
+          s*(\\d{1,2}))?\\b', phrase, re.I)\n            if m:\n                mon,\
+          \ a, b = m.groups()\n                found = [date(year, months[mon.lower()],\
+          \ int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n\
+          \    found = sorted(set(found))\n    if not found or len(found) > 2:\n \
+          \       return set()\n    # A two-date list is not a continuous date range.\n\
+          \    is_range = bool(re.search(r'\\bto\\b|\\bthrough\\b|\\buntil\\b|\\d\\\
+          s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n    # ISO hyphens alone must not\
+          \ make \"date and date\" a range.\n    cleaned = re.sub(r'20\\d{2}-\\d{1,2}-\\\
+          d{1,2}', 'DATE', phrase)\n    if 'DATE' in cleaned:\n        is_range =\
+          \ bool(re.search(r'DATE\\s*(?:-|to|through|until)\\s*DATE', cleaned, re.I))\n\
+          \    if len(found) == 2 and (is_range or range_detected):\n        if (found[1]\
+          \ - found[0]).days > 370:\n            return set()\n        return {found[0]\
+          \ + timedelta(days=i) for i in range((found[1] - found[0]).days + 1)}\n\
+          \    return set(found)\n\n\ndef time_ranges(phrase):\n    result=[]\n  \
+          \  for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\d)\\s*(?:-|–|—|to|至|~)\\\
+          s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n\
+          \    pattern=r'(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\\
+          s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n\
+          \    for period,a,am,end_period,b,bm in re.findall(pattern,phrase):\n  \
+          \      ah,bh=int(a),int(b)\n        if period in ('下午','晚上','傍晚') and ah<12:ah+=12\n\
+          \        if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n\
+          \        result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))\n    for\
+          \ a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\d)(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})(?::([0-5]\\d))?\\\
+          s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n        h1=int(a)%12+(12 if\
+          \ ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0)\n        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in\
+          \ result:\n            result.append((h1*60+int(am_ or 0), h2*60+int(bm_\
+          \ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\d{1,2})\\s*(am|pm|a\\\
+          .m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\\
+          .)',phrase,re.I):\n        result.append(((int(a)%12+(12 if ap.lower().startswith('p')\
+          \ else 0))*60,\n                       (int(b)%12+(12 if bp.lower().startswith('p')\
+          \ else 0))*60))\n    return result\n\n\ndef minutes(value):\n    if not\
+          \ isinstance(value, str) or not re.fullmatch(r'(?:[01]\\d|2[0-3]):[0-5]\\\
+          d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
+          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
+          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
+          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
+          \ Keys are canonical names; values are accepted aliases in any script.\n\
+          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
+          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
+          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
+          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
+          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
+          \ expansion; only the literal acronym is accepted until an organiser source\
+          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
+          \ 'Airshow China',\n               'China International Aviation and Aerospace\
+          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
+          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
+          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
+          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
+          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
+          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
+          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
+          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
+          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
+          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
+          \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
+          \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
+          \    return ' ' + norm(str(value).translate(T2S)) + ' '\n\n\ndef aliases(name):\n\
+          \    n = norm_id(name)\n    for key, group in IDENTITY.items():\n      \
+          \  if any(norm_id(a) == n for a in group):\n            return [norm_id(a)\
+          \ for a in group]\n    return [n]\n\n\ndef mentions(text, name):\n    \"\
+          \"\"True when text names the identity, using whole-token matching for Latin\
+          \ aliases.\"\"\"\n    t = norm_id(text)\n    for a in aliases(name):\n \
+          \       core = a.strip()\n        if not core:\n            continue\n \
+          \       if re.fullmatch(r'[a-z0-9 ]+', core):\n            if a in t:\n\
+          \                return True\n        elif core.replace(' ', '') in t.replace('\
+          \ ', ''):\n            return True\n    return False\n\n\ndef is_evening(text):\n\
+          \    t = str(text).casefold()\n    return any(h in t for h in EVENING_HINTS)\n\
+          \n\nWEEKDAYS = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3,\
+          \ 'friday': 4, 'saturday': 5, 'sunday': 6}\nCN_DAYS = {'一': 0, '二': 1, '三':\
+          \ 2, '四': 3, '五': 4, '六': 5, '日': 6, '天': 6}\n\n\ndef closed_weekdays(phrase):\n\
+          \    \"\"\"Weekly closures stated explicitly, e.g. 'Closed on Mondays' or\
+          \ '逢星期一休館'.\"\"\"\n    p, out = str(phrase), set()\n    for m in re.finditer(r'closed\\\
+          s+(?:on\\s+|every\\s+)?((?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?(?:\\\
+          s*(?:,|and|&)\\s*)?)+)', p, re.I):\n        for d in re.findall(r'(mon|tues|wednes|thurs|fri|satur|sun)day',\
+          \ m.group(1), re.I):\n            out.add(WEEKDAYS[d.lower() + 'day'])\n\
+          \    for m in re.finditer(r'(mon|tues|wednes|thurs|fri|satur|sun)days?\\\
+          s*(?::|-)?\\s*closed', p, re.I):\n        out.add(WEEKDAYS[m.group(1).lower()\
+          \ + 'day'])\n    for m in re.finditer(r'(?:逢|每)?(?:星期|週|周|礼拜|禮拜)([一二三四五六日天])(?:及(?:星期|週|周)?([一二三四五六日天]))?\\\
+          s*(?:休館|休馆|閉館|闭馆|休息|關閉|关闭)', p):\n        out.update(CN_DAYS[x] for x in\
+          \ m.groups() if x)\n    return out\n\n\nDATE_HINT = re.compile(r'20\\d{2}|\\\
+          d{1,2}月\\d{1,2}日|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\\
+          s+\\d', re.I)\nTIME_HINT = re.compile(r'\\d{1,2}:\\d{2}|\\d{1,2}\\s*(?:am|pm)|[時时]|opening\
+          \ hours|開放時間|开放时间', re.I)\n\n\ndef select_chunks(text, terms, budget):\n\
+          \    \"\"\"Requirement-aware retention: keep the lead plus the highest-value\
+          \ passages anywhere in the page.\"\"\"\n    text = str(text)\n    if len(text)\
+          \ <= budget:\n        return text, 'full'\n    parts = [x.strip() for x\
+          \ in re.split(r'\\n+|(?<=[。！？!?])', text) if x.strip()]\n    scored = []\n\
+          \    for i, part in enumerate(parts):\n        s = 0\n        for term in\
+          \ terms:\n            if mentions(part, term):\n                s += 5\n\
+          \        s += 3 if DATE_HINT.search(part) else 0\n        s += 2 if TIME_HINT.search(part)\
+          \ else 0\n        s += 1 if closed_weekdays(part) else 0\n        scored.append((s,\
+          \ i, part[:1200]))\n    keep, used = {0}, len(scored[0][2]) if scored else\
+          \ 0\n    for s, i, part in sorted(scored, key=lambda x: (-x[0], x[1])):\n\
+          \        if i in keep or s <= 0:\n            continue\n        if used\
+          \ + len(part) + 3 > budget:\n            continue\n        keep.add(i)\n\
+          \        used += len(part) + 3\n    out = ' … '.join(scored[i][2] for i\
+          \ in sorted(keep))\n    return out[:budget], 'selected'\n\n\ndef main(text:\
+          \ str) -> dict:\n    obj = parse_json(text, {})\n    rows = obj.get('candidates')\
+          \ if isinstance(obj, dict) else None\n    seen = []\n    for r in rows if\
+          \ isinstance(rows, list) else []:\n        n = str(r.get('name') or '').strip()\
+          \ if isinstance(r, dict) else ''\n        if n and n not in seen:\n    \
+          \        seen.append(n)\n    return {'names': '\\n'.join('- ' + n for n\
+          \ in seen) or '(none)'}\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          names:
+            type: string
+            children: null
+        selected: false
+        title: List proposed places
+        type: code
+        variables:
+        - variable: text
+          value_selector:
+          - '1795700000006'
+          - text
+      height: 51
+      id: '1795700000060'
+      position:
+        x: 1200
+        y: 560
+      positionAbsolute:
+        x: 300
         y: 200
       selected: false
       sourcePosition: right

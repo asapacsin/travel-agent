@@ -25,6 +25,12 @@ def plan_for(app, rows=None, sources=None, context=None, **kw):
     return json.loads(data['plan'])
 
 
+def _ds(phrase):
+    ns = {}
+    exec((ROOT/'nodes/common.py').read_text(encoding='utf-8'), ns)
+    return ns['date_set'](phrase)
+
+
 class WorkflowChecks(unittest.TestCase):
     def test_word_export_receives_the_rendered_guide_and_returns_files(self):
         from graphon.dsl import inspect
@@ -288,6 +294,19 @@ class WorkflowChecks(unittest.TestCase):
                    evidence='Macau Tower is one of the world\u2019s top independent observation towers.',visit_date='2026-12-08',visit_time='14:00',duration_minutes=60)]
         p=plan_for(APP,rows,src,context=dict(city='Macau',cities=['Macau']))
         self.assertEqual(len(p['candidates']),2,p.get('rejected'))
+
+    def test_dify_run3_required_events_and_plural_title(self):
+        f=json.loads((ROOT.parent.parent/'reports/case-2026-12-05/dify-run3/fixture.json').read_text(encoding='utf-8'))
+        ctx=dict(city='Zhuhai, Macau',cities=['Zhuhai','Macau'],required_events=['AIE','澳門國際光影節'],start='2026-12-05',end='2026-12-11',
+                 client_date='2026-12-04',client_time='09:00')
+        p=plan_for(APP,f['rows'],f['sources'],context=ctx)
+        self.assertEqual(sorted(c['name'] for c in p['candidates']),['A-Ma Temple','AIE Expo 2026','Macau International Light Festival'],p['rejected'])
+
+    def test_year_must_be_in_the_same_sentence(self):
+        from simulate import code
+        self.assertEqual(len(_ds('the 2026 Expo runs from 3 to 5 December')),3)
+        self.assertEqual(_ds('the Expo runs from 3 to 5 December'),set())
+        self.assertEqual(_ds('In 2025 and 2026 the Expo runs from 3 to 5 December'),set())
 
     def test_dify_run_model_summary_falls_back_to_real_sentence(self):
         text=('Knowledge Corner, and the museum regularly hosts exchange exhibitions. View more Zhuhai Museum Address: 88 Haihong Road '
