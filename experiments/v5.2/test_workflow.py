@@ -265,6 +265,16 @@ class WorkflowChecks(unittest.TestCase):
         self.assertEqual(p['candidates'][0]['source_id'],'S2')
         self.assertIn('Yeli Island',p['candidates'][0]['evidence'])
 
+    def test_dify_run2_abbreviation_and_invented_venue(self):
+        src=[dict(id='S1',url='https://a.example/macau',title='Macau guide',
+                  text='See Senado Square and the Ruins of St. Paul\u2019s, then choose a museum. Macau Tower is one of the world\u2019s top independent observation towers.')]
+        rows=[dict(name="Ruins of St. Paul's",venue="Ruins of St. Paul's",city='Macau',kind='attraction',source_id='S1',
+                   evidence='The Ruins of St. Paul is one of the most iconic landmarks in all of Macau.',visit_date='2026-12-08',visit_time='10:00',duration_minutes=60),
+              dict(name='Macau Tower',venue='Macau Tower Convention and Entertainment Centre',city='Macau',kind='attraction',source_id='S1',
+                   evidence='Macau Tower is one of the world\u2019s top independent observation towers.',visit_date='2026-12-08',visit_time='14:00',duration_minutes=60)]
+        p=plan_for(APP,rows,src,context=dict(city='Macau',cities=['Macau']))
+        self.assertEqual(len(p['candidates']),2,p.get('rejected'))
+
     def test_dify_run_model_summary_falls_back_to_real_sentence(self):
         text=('Knowledge Corner, and the museum regularly hosts exchange exhibitions. View more Zhuhai Museum Address: 88 Haihong Road '
               'Zhuhai Museum Opening times: Open: 9:00 AM–5:00 PM(Admission ends at 4:30 PM) Open')

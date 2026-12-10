@@ -685,25 +685,26 @@ workflow:
           \ often paraphrase 'exact' excerpts; we keep only text that is really in\
           \ the source.\"\"\"\n    quote = str(quote or '').strip()\n    if not norm(quote):\n\
           \        return ''\n    if norm(quote) in norm(source):\n        return\
-          \ quote\n    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\\
-          uff1f])\\s+|\\n+', str(source)) if x.strip()]\n    best, best_cov = '',\
-          \ 0.0\n    for i in range(len(segs)):\n        win = ''\n        for j in\
-          \ range(i, min(i + 3, len(segs))):\n            win = (win + ' ' + segs[j]).strip()\n\
-          \            if len(win) > max_len:\n                break\n           \
-          \ cov = coverage(quote, win)\n            if cov > best_cov or (cov == best_cov\
-          \ and best and len(win) < len(best)):\n                best, best_cov =\
-          \ win, cov\n    return best if best_cov >= threshold else ''\n\n\ndef name_passage(name,\
-          \ venue, source, max_len=600):\n    \"\"\"Real source sentence that best\
-          \ names this place (used when a model quote cannot be matched).\"\"\"\n\
-          \    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\uff1f])\\\
-          s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n    best, score\
-          \ = '', 0.0\n    for seg in segs:\n        if len(seg) < 20 or len(seg)\
-          \ > max_len:\n            continue\n        sc = coverage(name, seg) + 0.5\
-          \ * coverage(venue, seg)\n        if sc > score:\n            best, score\
-          \ = seg, sc\n    return best if best and coverage(name, best) >= 0.75 else\
-          \ ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named place in\
-          \ the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\"\"\n\
-          \    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
+          \ quote\n    segs = [x.strip() for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\\
+          .)(?<!\\bDr\\.)(?<=[.!?\\u3002\\uff01\\uff1f])\\s+|\\n+', str(source)) if\
+          \ x.strip()]\n    best, best_cov = '', 0.0\n    for i in range(len(segs)):\n\
+          \        win = ''\n        for j in range(i, min(i + 3, len(segs))):\n \
+          \           win = (win + ' ' + segs[j]).strip()\n            if len(win)\
+          \ > max_len:\n                break\n            cov = coverage(quote, win)\n\
+          \            if cov > best_cov or (cov == best_cov and best and len(win)\
+          \ < len(best)):\n                best, best_cov = win, cov\n    return best\
+          \ if best_cov >= threshold else ''\n\n\ndef name_passage(name, venue, source,\
+          \ max_len=600):\n    \"\"\"Real source sentence that best names this place\
+          \ (used when a model quote cannot be matched).\"\"\"\n    segs = [x.strip()\
+          \ for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\\
+          u3002\\uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n\
+          \    best, score = '', 0.0\n    for seg in segs:\n        if len(seg) <\
+          \ 20 or len(seg) > max_len:\n            continue\n        sc = coverage(name,\
+          \ seg) + 0.5 * coverage(venue, seg)\n        if sc > score:\n          \
+          \  best, score = seg, sc\n    return best if best and coverage(name, best)\
+          \ >= 0.75 else ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named\
+          \ place in the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\
+          \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
           \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
@@ -1236,25 +1237,26 @@ workflow:
           \ often paraphrase 'exact' excerpts; we keep only text that is really in\
           \ the source.\"\"\"\n    quote = str(quote or '').strip()\n    if not norm(quote):\n\
           \        return ''\n    if norm(quote) in norm(source):\n        return\
-          \ quote\n    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\\
-          uff1f])\\s+|\\n+', str(source)) if x.strip()]\n    best, best_cov = '',\
-          \ 0.0\n    for i in range(len(segs)):\n        win = ''\n        for j in\
-          \ range(i, min(i + 3, len(segs))):\n            win = (win + ' ' + segs[j]).strip()\n\
-          \            if len(win) > max_len:\n                break\n           \
-          \ cov = coverage(quote, win)\n            if cov > best_cov or (cov == best_cov\
-          \ and best and len(win) < len(best)):\n                best, best_cov =\
-          \ win, cov\n    return best if best_cov >= threshold else ''\n\n\ndef name_passage(name,\
-          \ venue, source, max_len=600):\n    \"\"\"Real source sentence that best\
-          \ names this place (used when a model quote cannot be matched).\"\"\"\n\
-          \    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\uff1f])\\\
-          s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n    best, score\
-          \ = '', 0.0\n    for seg in segs:\n        if len(seg) < 20 or len(seg)\
-          \ > max_len:\n            continue\n        sc = coverage(name, seg) + 0.5\
-          \ * coverage(venue, seg)\n        if sc > score:\n            best, score\
-          \ = seg, sc\n    return best if best and coverage(name, best) >= 0.75 else\
-          \ ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named place in\
-          \ the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\"\"\n\
-          \    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
+          \ quote\n    segs = [x.strip() for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\\
+          .)(?<!\\bDr\\.)(?<=[.!?\\u3002\\uff01\\uff1f])\\s+|\\n+', str(source)) if\
+          \ x.strip()]\n    best, best_cov = '', 0.0\n    for i in range(len(segs)):\n\
+          \        win = ''\n        for j in range(i, min(i + 3, len(segs))):\n \
+          \           win = (win + ' ' + segs[j]).strip()\n            if len(win)\
+          \ > max_len:\n                break\n            cov = coverage(quote, win)\n\
+          \            if cov > best_cov or (cov == best_cov and best and len(win)\
+          \ < len(best)):\n                best, best_cov = win, cov\n    return best\
+          \ if best_cov >= threshold else ''\n\n\ndef name_passage(name, venue, source,\
+          \ max_len=600):\n    \"\"\"Real source sentence that best names this place\
+          \ (used when a model quote cannot be matched).\"\"\"\n    segs = [x.strip()\
+          \ for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\\
+          u3002\\uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n\
+          \    best, score = '', 0.0\n    for seg in segs:\n        if len(seg) <\
+          \ 20 or len(seg) > max_len:\n            continue\n        sc = coverage(name,\
+          \ seg) + 0.5 * coverage(venue, seg)\n        if sc > score:\n          \
+          \  best, score = seg, sc\n    return best if best and coverage(name, best)\
+          \ >= 0.75 else ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named\
+          \ place in the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\
+          \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
           \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
@@ -1644,25 +1646,26 @@ workflow:
           \ often paraphrase 'exact' excerpts; we keep only text that is really in\
           \ the source.\"\"\"\n    quote = str(quote or '').strip()\n    if not norm(quote):\n\
           \        return ''\n    if norm(quote) in norm(source):\n        return\
-          \ quote\n    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\\
-          uff1f])\\s+|\\n+', str(source)) if x.strip()]\n    best, best_cov = '',\
-          \ 0.0\n    for i in range(len(segs)):\n        win = ''\n        for j in\
-          \ range(i, min(i + 3, len(segs))):\n            win = (win + ' ' + segs[j]).strip()\n\
-          \            if len(win) > max_len:\n                break\n           \
-          \ cov = coverage(quote, win)\n            if cov > best_cov or (cov == best_cov\
-          \ and best and len(win) < len(best)):\n                best, best_cov =\
-          \ win, cov\n    return best if best_cov >= threshold else ''\n\n\ndef name_passage(name,\
-          \ venue, source, max_len=600):\n    \"\"\"Real source sentence that best\
-          \ names this place (used when a model quote cannot be matched).\"\"\"\n\
-          \    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\uff1f])\\\
-          s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n    best, score\
-          \ = '', 0.0\n    for seg in segs:\n        if len(seg) < 20 or len(seg)\
-          \ > max_len:\n            continue\n        sc = coverage(name, seg) + 0.5\
-          \ * coverage(venue, seg)\n        if sc > score:\n            best, score\
-          \ = seg, sc\n    return best if best and coverage(name, best) >= 0.75 else\
-          \ ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named place in\
-          \ the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\"\"\n\
-          \    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
+          \ quote\n    segs = [x.strip() for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\\
+          .)(?<!\\bDr\\.)(?<=[.!?\\u3002\\uff01\\uff1f])\\s+|\\n+', str(source)) if\
+          \ x.strip()]\n    best, best_cov = '', 0.0\n    for i in range(len(segs)):\n\
+          \        win = ''\n        for j in range(i, min(i + 3, len(segs))):\n \
+          \           win = (win + ' ' + segs[j]).strip()\n            if len(win)\
+          \ > max_len:\n                break\n            cov = coverage(quote, win)\n\
+          \            if cov > best_cov or (cov == best_cov and best and len(win)\
+          \ < len(best)):\n                best, best_cov = win, cov\n    return best\
+          \ if best_cov >= threshold else ''\n\n\ndef name_passage(name, venue, source,\
+          \ max_len=600):\n    \"\"\"Real source sentence that best names this place\
+          \ (used when a model quote cannot be matched).\"\"\"\n    segs = [x.strip()\
+          \ for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\\
+          u3002\\uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n\
+          \    best, score = '', 0.0\n    for seg in segs:\n        if len(seg) <\
+          \ 20 or len(seg) > max_len:\n            continue\n        sc = coverage(name,\
+          \ seg) + 0.5 * coverage(venue, seg)\n        if sc > score:\n          \
+          \  best, score = seg, sc\n    return best if best and coverage(name, best)\
+          \ >= 0.75 else ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named\
+          \ place in the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\
+          \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
           \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
@@ -1895,64 +1898,67 @@ workflow:
           \      if c.get('kind') == 'event' and coverage(venue, raw) < 0.75 and source_venue(raw):\n\
           \                # Multi-site events: models write \"Various Locations\"\
           ; use a specific place the source names.\n                venue = c['venue']\
-          \ = source_venue(raw)\n            if coverage(name, s['title'] + ' ' +\
-          \ evidence) < 0.75 or coverage(venue, raw) < 0.75:\n                raise\
-          \ ValueError('activity excerpt must support both the name and specific venue')\n\
-          \            kind = c.get('kind')\n            candidate_city = c.get('city')\
-          \ or (cities[0] if len(cities) == 1 else '')\n            if candidate_city\
-          \ not in cities:\n                raise ValueError('candidate city must\
-          \ be one of the requested destinations')\n            dq = str(c.get('date_evidence')\
-          \ or '').strip()\n            if kind == 'event':\n                if not\
-          \ dq or len(dq) > 800 or norm(dq) not in corpus or coverage(name, s['title']\
-          \ + ' ' + dq + ' ' + evidence) < 0.75:\n                    raise ValueError('event\
-          \ date excerpt must name this event and appear in the source')\n       \
-          \         a, b = date.fromisoformat(c.get('start', '')), date.fromisoformat(c.get('end',\
-          \ ''))\n                proven = date_set(dq)\n                claimed =\
-          \ {a + timedelta(days=i) for i in range((b-a).days+1)} if 0 <= (b-a).days\
-          \ <= 370 else set()\n                if not claimed or not claimed.issubset(proven):\n\
-          \                    raise ValueError('claimed dates are not independently\
-          \ supported by the explicit date excerpt')\n                allowed = [d\
-          \ for d in days if date.fromisoformat(d) in claimed]\n                if\
-          \ not allowed:\n                    raise ValueError('event is outside the\
-          \ trip')\n            elif kind == 'attraction':\n                if req:\n\
-          \                    raise ValueError('a required event cannot be relabelled\
-          \ as a permanent attraction')\n                allowed = days.copy()\n \
-          \           else:\n                raise ValueError('unsupported kind')\n\
-          \            if req:\n                # Identity: the requirement (or an\
-          \ explicit alias) must be named by the same source, and the\n          \
-          \      # event city must be named too, so a similarly named event elsewhere\
-          \ cannot satisfy it.\n                if not mentions(s['title'] + ' ' +\
-          \ evidence + ' ' + dq + ' ' + name, req):\n                    raise ValueError('required-event\
-          \ identity is not supported by the evidence')\n                if not mentions(s['title']\
-          \ + ' ' + s['text'], candidate_city):\n                    raise ValueError('source\
-          \ does not place the required event in the stated city')\n            te\
-          \ = str(c.get('time_evidence') or '')\n            op, cl = c.get('opening_time'),\
-          \ c.get('closing_time')\n            window_start, window_end, hours_verified\
-          \ = 9*60, 18*60, False\n            if op or cl:\n                if minutes(op)\
-          \ is None or minutes(cl) is None or minutes(cl) <= minutes(op):\n      \
-          \              raise ValueError('invalid opening window')\n            \
-          \    if te and norm(te) in corpus and (minutes(op), minutes(cl)) in time_ranges(te):\n\
-          \                    window_start, window_end, hours_verified = minutes(op),\
-          \ minutes(cl), True\n                else:\n                    # Hours\
-          \ not provable from the source: keep the stop, mark hours unverified.\n\
-          \                    c['opening_time'] = c['closing_time'] = ''\n      \
-          \      # Weekly closures: from an explicit cited excerpt and from the evidence\
-          \ itself.\n            ce = str(c.get('closure_evidence') or '')\n     \
-          \       if ce and norm(ce) not in corpus:\n                raise ValueError('closure\
-          \ excerpt is not in the cited source')\n            closed = closed_weekdays(ce\
-          \ + ' ' + evidence + ' ' + te)\n            allowed = [d for d in allowed\
-          \ if date.fromisoformat(d).weekday() not in closed]\n            allowed\
-          \ = [d for d in allowed if not today or d >= today]\n            if not\
-          \ allowed:\n                raise ValueError('closed on every eligible trip\
-          \ day')\n            evening = kind == 'event' and (is_evening(name + '\
-          \ ' + evidence) or (hours_verified and window_start >= 17*60))\n       \
-          \     # One place under several names must not inflate coverage.\n     \
-          \       keys = {'name:' + norm_id(name).strip()} | ({'venue:' + norm_id(venue).strip()}\
-          \ if kind == 'attraction' else set())\n            if keys & seen:\n   \
-          \             continue\n            seen |= keys\n            try:\n   \
-          \             duration = max(30, min(int(c.get('duration_minutes', 75)),\
-          \ 240))\n            except (TypeError, ValueError, OverflowError):\n  \
-          \              duration = 75\n            if req:\n                req_status[req]['status']\
+          \ = source_venue(raw)\n            if c.get('kind') == 'attraction' and\
+          \ coverage(venue, raw) < 0.75 and coverage(name, raw) >= 0.75:\n       \
+          \         # Permanent attraction: its own name is a valid venue when the\
+          \ model invents a longer one.\n                venue = c['venue'] = name\n\
+          \            if coverage(name, s['title'] + ' ' + evidence) < 0.75 or coverage(venue,\
+          \ raw) < 0.75:\n                raise ValueError('activity excerpt must\
+          \ support both the name and specific venue')\n            kind = c.get('kind')\n\
+          \            candidate_city = c.get('city') or (cities[0] if len(cities)\
+          \ == 1 else '')\n            if candidate_city not in cities:\n        \
+          \        raise ValueError('candidate city must be one of the requested destinations')\n\
+          \            dq = str(c.get('date_evidence') or '').strip()\n          \
+          \  if kind == 'event':\n                if not dq or len(dq) > 800 or norm(dq)\
+          \ not in corpus or coverage(name, s['title'] + ' ' + dq + ' ' + evidence)\
+          \ < 0.75:\n                    raise ValueError('event date excerpt must\
+          \ name this event and appear in the source')\n                a, b = date.fromisoformat(c.get('start',\
+          \ '')), date.fromisoformat(c.get('end', ''))\n                proven = date_set(dq)\n\
+          \                claimed = {a + timedelta(days=i) for i in range((b-a).days+1)}\
+          \ if 0 <= (b-a).days <= 370 else set()\n                if not claimed or\
+          \ not claimed.issubset(proven):\n                    raise ValueError('claimed\
+          \ dates are not independently supported by the explicit date excerpt')\n\
+          \                allowed = [d for d in days if date.fromisoformat(d) in\
+          \ claimed]\n                if not allowed:\n                    raise ValueError('event\
+          \ is outside the trip')\n            elif kind == 'attraction':\n      \
+          \          if req:\n                    raise ValueError('a required event\
+          \ cannot be relabelled as a permanent attraction')\n                allowed\
+          \ = days.copy()\n            else:\n                raise ValueError('unsupported\
+          \ kind')\n            if req:\n                # Identity: the requirement\
+          \ (or an explicit alias) must be named by the same source, and the\n   \
+          \             # event city must be named too, so a similarly named event\
+          \ elsewhere cannot satisfy it.\n                if not mentions(s['title']\
+          \ + ' ' + evidence + ' ' + dq + ' ' + name, req):\n                    raise\
+          \ ValueError('required-event identity is not supported by the evidence')\n\
+          \                if not mentions(s['title'] + ' ' + s['text'], candidate_city):\n\
+          \                    raise ValueError('source does not place the required\
+          \ event in the stated city')\n            te = str(c.get('time_evidence')\
+          \ or '')\n            op, cl = c.get('opening_time'), c.get('closing_time')\n\
+          \            window_start, window_end, hours_verified = 9*60, 18*60, False\n\
+          \            if op or cl:\n                if minutes(op) is None or minutes(cl)\
+          \ is None or minutes(cl) <= minutes(op):\n                    raise ValueError('invalid\
+          \ opening window')\n                if te and norm(te) in corpus and (minutes(op),\
+          \ minutes(cl)) in time_ranges(te):\n                    window_start, window_end,\
+          \ hours_verified = minutes(op), minutes(cl), True\n                else:\n\
+          \                    # Hours not provable from the source: keep the stop,\
+          \ mark hours unverified.\n                    c['opening_time'] = c['closing_time']\
+          \ = ''\n            # Weekly closures: from an explicit cited excerpt and\
+          \ from the evidence itself.\n            ce = str(c.get('closure_evidence')\
+          \ or '')\n            if ce and norm(ce) not in corpus:\n              \
+          \  raise ValueError('closure excerpt is not in the cited source')\n    \
+          \        closed = closed_weekdays(ce + ' ' + evidence + ' ' + te)\n    \
+          \        allowed = [d for d in allowed if date.fromisoformat(d).weekday()\
+          \ not in closed]\n            allowed = [d for d in allowed if not today\
+          \ or d >= today]\n            if not allowed:\n                raise ValueError('closed\
+          \ on every eligible trip day')\n            evening = kind == 'event' and\
+          \ (is_evening(name + ' ' + evidence) or (hours_verified and window_start\
+          \ >= 17*60))\n            # One place under several names must not inflate\
+          \ coverage.\n            keys = {'name:' + norm_id(name).strip()} | ({'venue:'\
+          \ + norm_id(venue).strip()} if kind == 'attraction' else set())\n      \
+          \      if keys & seen:\n                continue\n            seen |= keys\n\
+          \            try:\n                duration = max(30, min(int(c.get('duration_minutes',\
+          \ 75)), 240))\n            except (TypeError, ValueError, OverflowError):\n\
+          \                duration = 75\n            if req:\n                req_status[req]['status']\
           \ = 'evidence-verified'\n            candidates.append(dict(id=f'C{len(candidates)+1}',\
           \ name=name[:200], venue=venue[:200], description=evidence,\n          \
           \      kind=kind, source_url=s['url'], source_id=s['id'], evidence=evidence,\
@@ -2326,25 +2332,26 @@ workflow:
           \ often paraphrase 'exact' excerpts; we keep only text that is really in\
           \ the source.\"\"\"\n    quote = str(quote or '').strip()\n    if not norm(quote):\n\
           \        return ''\n    if norm(quote) in norm(source):\n        return\
-          \ quote\n    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\\
-          uff1f])\\s+|\\n+', str(source)) if x.strip()]\n    best, best_cov = '',\
-          \ 0.0\n    for i in range(len(segs)):\n        win = ''\n        for j in\
-          \ range(i, min(i + 3, len(segs))):\n            win = (win + ' ' + segs[j]).strip()\n\
-          \            if len(win) > max_len:\n                break\n           \
-          \ cov = coverage(quote, win)\n            if cov > best_cov or (cov == best_cov\
-          \ and best and len(win) < len(best)):\n                best, best_cov =\
-          \ win, cov\n    return best if best_cov >= threshold else ''\n\n\ndef name_passage(name,\
-          \ venue, source, max_len=600):\n    \"\"\"Real source sentence that best\
-          \ names this place (used when a model quote cannot be matched).\"\"\"\n\
-          \    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\uff1f])\\\
-          s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n    best, score\
-          \ = '', 0.0\n    for seg in segs:\n        if len(seg) < 20 or len(seg)\
-          \ > max_len:\n            continue\n        sc = coverage(name, seg) + 0.5\
-          \ * coverage(venue, seg)\n        if sc > score:\n            best, score\
-          \ = seg, sc\n    return best if best and coverage(name, best) >= 0.75 else\
-          \ ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named place in\
-          \ the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\"\"\n\
-          \    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
+          \ quote\n    segs = [x.strip() for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\\
+          .)(?<!\\bDr\\.)(?<=[.!?\\u3002\\uff01\\uff1f])\\s+|\\n+', str(source)) if\
+          \ x.strip()]\n    best, best_cov = '', 0.0\n    for i in range(len(segs)):\n\
+          \        win = ''\n        for j in range(i, min(i + 3, len(segs))):\n \
+          \           win = (win + ' ' + segs[j]).strip()\n            if len(win)\
+          \ > max_len:\n                break\n            cov = coverage(quote, win)\n\
+          \            if cov > best_cov or (cov == best_cov and best and len(win)\
+          \ < len(best)):\n                best, best_cov = win, cov\n    return best\
+          \ if best_cov >= threshold else ''\n\n\ndef name_passage(name, venue, source,\
+          \ max_len=600):\n    \"\"\"Real source sentence that best names this place\
+          \ (used when a model quote cannot be matched).\"\"\"\n    segs = [x.strip()\
+          \ for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\\
+          u3002\\uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n\
+          \    best, score = '', 0.0\n    for seg in segs:\n        if len(seg) <\
+          \ 20 or len(seg) > max_len:\n            continue\n        sc = coverage(name,\
+          \ seg) + 0.5 * coverage(venue, seg)\n        if sc > score:\n          \
+          \  best, score = seg, sc\n    return best if best and coverage(name, best)\
+          \ >= 0.75 else ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named\
+          \ place in the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\
+          \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
           \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
@@ -2637,25 +2644,26 @@ workflow:
           \ often paraphrase 'exact' excerpts; we keep only text that is really in\
           \ the source.\"\"\"\n    quote = str(quote or '').strip()\n    if not norm(quote):\n\
           \        return ''\n    if norm(quote) in norm(source):\n        return\
-          \ quote\n    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\\
-          uff1f])\\s+|\\n+', str(source)) if x.strip()]\n    best, best_cov = '',\
-          \ 0.0\n    for i in range(len(segs)):\n        win = ''\n        for j in\
-          \ range(i, min(i + 3, len(segs))):\n            win = (win + ' ' + segs[j]).strip()\n\
-          \            if len(win) > max_len:\n                break\n           \
-          \ cov = coverage(quote, win)\n            if cov > best_cov or (cov == best_cov\
-          \ and best and len(win) < len(best)):\n                best, best_cov =\
-          \ win, cov\n    return best if best_cov >= threshold else ''\n\n\ndef name_passage(name,\
-          \ venue, source, max_len=600):\n    \"\"\"Real source sentence that best\
-          \ names this place (used when a model quote cannot be matched).\"\"\"\n\
-          \    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\uff1f])\\\
-          s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n    best, score\
-          \ = '', 0.0\n    for seg in segs:\n        if len(seg) < 20 or len(seg)\
-          \ > max_len:\n            continue\n        sc = coverage(name, seg) + 0.5\
-          \ * coverage(venue, seg)\n        if sc > score:\n            best, score\
-          \ = seg, sc\n    return best if best and coverage(name, best) >= 0.75 else\
-          \ ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named place in\
-          \ the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\"\"\n\
-          \    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
+          \ quote\n    segs = [x.strip() for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\\
+          .)(?<!\\bDr\\.)(?<=[.!?\\u3002\\uff01\\uff1f])\\s+|\\n+', str(source)) if\
+          \ x.strip()]\n    best, best_cov = '', 0.0\n    for i in range(len(segs)):\n\
+          \        win = ''\n        for j in range(i, min(i + 3, len(segs))):\n \
+          \           win = (win + ' ' + segs[j]).strip()\n            if len(win)\
+          \ > max_len:\n                break\n            cov = coverage(quote, win)\n\
+          \            if cov > best_cov or (cov == best_cov and best and len(win)\
+          \ < len(best)):\n                best, best_cov = win, cov\n    return best\
+          \ if best_cov >= threshold else ''\n\n\ndef name_passage(name, venue, source,\
+          \ max_len=600):\n    \"\"\"Real source sentence that best names this place\
+          \ (used when a model quote cannot be matched).\"\"\"\n    segs = [x.strip()\
+          \ for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\\
+          u3002\\uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n\
+          \    best, score = '', 0.0\n    for seg in segs:\n        if len(seg) <\
+          \ 20 or len(seg) > max_len:\n            continue\n        sc = coverage(name,\
+          \ seg) + 0.5 * coverage(venue, seg)\n        if sc > score:\n          \
+          \  best, score = seg, sc\n    return best if best and coverage(name, best)\
+          \ >= 0.75 else ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named\
+          \ place in the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\
+          \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
           \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\
@@ -3516,25 +3524,26 @@ workflow:
           \ often paraphrase 'exact' excerpts; we keep only text that is really in\
           \ the source.\"\"\"\n    quote = str(quote or '').strip()\n    if not norm(quote):\n\
           \        return ''\n    if norm(quote) in norm(source):\n        return\
-          \ quote\n    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\\
-          uff1f])\\s+|\\n+', str(source)) if x.strip()]\n    best, best_cov = '',\
-          \ 0.0\n    for i in range(len(segs)):\n        win = ''\n        for j in\
-          \ range(i, min(i + 3, len(segs))):\n            win = (win + ' ' + segs[j]).strip()\n\
-          \            if len(win) > max_len:\n                break\n           \
-          \ cov = coverage(quote, win)\n            if cov > best_cov or (cov == best_cov\
-          \ and best and len(win) < len(best)):\n                best, best_cov =\
-          \ win, cov\n    return best if best_cov >= threshold else ''\n\n\ndef name_passage(name,\
-          \ venue, source, max_len=600):\n    \"\"\"Real source sentence that best\
-          \ names this place (used when a model quote cannot be matched).\"\"\"\n\
-          \    segs = [x.strip() for x in re.split(r'(?<=[.!?\\u3002\\uff01\\uff1f])\\\
-          s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n    best, score\
-          \ = '', 0.0\n    for seg in segs:\n        if len(seg) < 20 or len(seg)\
-          \ > max_len:\n            continue\n        sc = coverage(name, seg) + 0.5\
-          \ * coverage(venue, seg)\n        if sc > score:\n            best, score\
-          \ = seg, sc\n    return best if best and coverage(name, best) >= 0.75 else\
-          \ ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named place in\
-          \ the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\"\"\n\
-          \    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
+          \ quote\n    segs = [x.strip() for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\\
+          .)(?<!\\bDr\\.)(?<=[.!?\\u3002\\uff01\\uff1f])\\s+|\\n+', str(source)) if\
+          \ x.strip()]\n    best, best_cov = '', 0.0\n    for i in range(len(segs)):\n\
+          \        win = ''\n        for j in range(i, min(i + 3, len(segs))):\n \
+          \           win = (win + ' ' + segs[j]).strip()\n            if len(win)\
+          \ > max_len:\n                break\n            cov = coverage(quote, win)\n\
+          \            if cov > best_cov or (cov == best_cov and best and len(win)\
+          \ < len(best)):\n                best, best_cov = win, cov\n    return best\
+          \ if best_cov >= threshold else ''\n\n\ndef name_passage(name, venue, source,\
+          \ max_len=600):\n    \"\"\"Real source sentence that best names this place\
+          \ (used when a model quote cannot be matched).\"\"\"\n    segs = [x.strip()\
+          \ for x in re.split(r'(?<!\\bSt\\.)(?<!\\bMt\\.)(?<!\\bDr\\.)(?<=[.!?\\\
+          u3002\\uff01\\uff1f])\\s+|\\n+|\\s…\\s|\\s\\|\\s', str(source)) if x.strip()]\n\
+          \    best, score = '', 0.0\n    for seg in segs:\n        if len(seg) <\
+          \ 20 or len(seg) > max_len:\n            continue\n        sc = coverage(name,\
+          \ seg) + 0.5 * coverage(venue, seg)\n        if sc > score:\n          \
+          \  best, score = seg, sc\n    return best if best and coverage(name, best)\
+          \ >= 0.75 else ''\n\n\ndef source_venue(source):\n    \"\"\"A specific named\
+          \ place in the source (e.g. 'Macao Science Center', '南灣湖水上活動中心'), or ''.\"\
+          \"\"\n    m = re.search(r\"\\b((?:[A-Z][\\w'\\u2019-]*\\s+){1,4}(?:Center|Centre|Square|Park|Lake|Tower|Museum|Hall|Plaza|Gardens?|Pier|Fortress|Temple|Theatre|Theater|Expo|Stadium))\\\
           b\", str(source))\n    if m:\n        return m.group(1).strip()\n    m =\
           \ re.search(r'([\\u4e00-\\u9fff]{2,12}(?:中心|廣場|广场|公園|公园|塔|博物館|博物馆|會展|会展))',\
           \ str(source))\n    return m.group(1) if m else ''\n\n\ndef parse_json(value,\

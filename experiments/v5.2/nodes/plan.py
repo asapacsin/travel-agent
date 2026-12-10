@@ -93,6 +93,9 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             if c.get('kind') == 'event' and coverage(venue, raw) < 0.75 and source_venue(raw):
                 # Multi-site events: models write "Various Locations"; use a specific place the source names.
                 venue = c['venue'] = source_venue(raw)
+            if c.get('kind') == 'attraction' and coverage(venue, raw) < 0.75 and coverage(name, raw) >= 0.75:
+                # Permanent attraction: its own name is a valid venue when the model invents a longer one.
+                venue = c['venue'] = name
             if coverage(name, s['title'] + ' ' + evidence) < 0.75 or coverage(venue, raw) < 0.75:
                 raise ValueError('activity excerpt must support both the name and specific venue')
             kind = c.get('kind')

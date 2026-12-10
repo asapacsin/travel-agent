@@ -24,7 +24,7 @@ def ground(quote, source, max_len=800, threshold=0.8):
         return ''
     if norm(quote) in norm(source):
         return quote
-    segs = [x.strip() for x in re.split(r'(?<=[.!?\u3002\uff01\uff1f])\s+|\n+', str(source)) if x.strip()]
+    segs = [x.strip() for x in re.split(r'(?<!\bSt\.)(?<!\bMt\.)(?<!\bDr\.)(?<=[.!?\u3002\uff01\uff1f])\s+|\n+', str(source)) if x.strip()]
     best, best_cov = '', 0.0
     for i in range(len(segs)):
         win = ''
@@ -40,7 +40,7 @@ def ground(quote, source, max_len=800, threshold=0.8):
 
 def name_passage(name, venue, source, max_len=600):
     """Real source sentence that best names this place (used when a model quote cannot be matched)."""
-    segs = [x.strip() for x in re.split(r'(?<=[.!?\u3002\uff01\uff1f])\s+|\n+|\s…\s|\s\|\s', str(source)) if x.strip()]
+    segs = [x.strip() for x in re.split(r'(?<!\bSt\.)(?<!\bMt\.)(?<!\bDr\.)(?<=[.!?\u3002\uff01\uff1f])\s+|\n+|\s…\s|\s\|\s', str(source)) if x.strip()]
     best, score = '', 0.0
     for seg in segs:
         if len(seg) < 20 or len(seg) > max_len:

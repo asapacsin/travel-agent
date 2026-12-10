@@ -149,3 +149,9 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Local: test_workflow 70/70, test_spec_cases 26/26, replay requirements_met.
 - Next: one full Dify run (uses about 12 Tavily searches), then repeat for the 3 runs L4 needs.
 - Replay extended with 4 real sources from my own web search (Guia Fortress, Taipa Houses, Meixi Archways, Jingshan Park): 20/20 stops, complete=true locally.
+
+## 2026-12-10 — full Dify run 2 (e737badd, about 12 Tavily searches)
+- partial-succeeded: requirements_met true (AIE + light festival), 16/20 stops, 2 images matched (image check 2 got HTTP 403), complete false.
+- Rejections: 3 were places no source names (correct); 1 duplicate AIE with a truncated date excerpt; 2 bugs: sentence split at "St." (Ruins of St. Paul's) and an invented venue for Macau Tower. Both fixed + test.
+- Plan step re-run on the saved inputs (no searches): 18 accepted, the remaining 4 rejections are correct.
+- Remaining gap: gpt-4o-mini proposes about 22 places, 3 of them unsupported, so 20 accepted is borderline; image target not met.
