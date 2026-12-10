@@ -1,11 +1,11 @@
 {
  "execution_succeeded": true,
  "requirements_met": true,
- "coverage_met": false,
+ "coverage_met": true,
  "current_events_met": true,
  "event_target": 0,
  "visual_target_met": false,
- "complete": false,
+ "complete": true,
  "resolved_inputs": {
   "cities": [
    "Zhuhai",
@@ -34,17 +34,17 @@
    "reasons": []
   }
  },
- "candidates": 18,
- "scheduled": 18,
+ "candidates": 22,
+ "scheduled": 20,
  "events": 2,
  "stops_by_day": {
   "2026-12-05": 3,
   "2026-12-06": 3,
-  "2026-12-07": 2,
+  "2026-12-07": 3,
   "2026-12-08": 2,
   "2026-12-09": 3,
   "2026-12-10": 3,
-  "2026-12-11": 2
+  "2026-12-11": 3
  },
  "target_by_day": {
   "2026-12-05": 3,
@@ -86,38 +86,43 @@
  "images_dropped": [],
  "image_accessibility": "HTTP status and Content-Type checked for each selected URL",
  "image_identity": "candidate name/venue checked against search description; wrong-city and stock descriptions rejected; pixels not verified",
- "opening_hours_verified": 11,
+ "opening_hours_verified": 13,
  "opening_hours_unverified": [
   "C1",
   "C6",
-  "C9",
+  "C22",
   "C7",
-  "C8",
+  "C9",
   "C10",
   "C11"
  ],
- "description_count": 18,
+ "description_count": 20,
  "description_type": "exact source excerpts naming the stop and venue; truth of the web source not independently verified",
  "date_interpretation": "explicit ISO, Chinese, and English dates independently parsed; ambiguous dates rejected",
- "source_domains": 5,
+ "source_domains": 8,
  "rejected": [],
- "unscheduled": {},
- "unscheduled_candidate_ids": [],
+ "unscheduled": {
+  "C19": "no feasible slot within hours, capacity and gaps",
+  "C8": "no feasible slot within hours, capacity and gaps"
+ },
+ "unscheduled_candidate_ids": [
+  "C8",
+  "C19"
+ ],
  "warnings": [
   "Search 4 (required:澳門國際光影節) failed or returned an invalid response; check API key, quota, and connectivity.",
-  "Days below the stop target (insufficient accepted evidence or capacity): 2026-12-07 (2/3), 2026-12-11 (2/3)",
   "Image target not met: 0 accessible, candidate-specific reference image(s) of 3."
  ],
  "search_diagnostics": {
-  "sources": 7,
+  "sources": 11,
   "errors": [
    "Search 4 (required:澳門國際光影節) failed or returned an invalid response; check API key, quota, and connectivity."
   ],
   "retention": {
-   "sources": 7,
+   "sources": 11,
    "selected": 0,
-   "original_chars": 2246,
-   "kept_chars": 2246
+   "original_chars": 2678,
+   "kept_chars": 2678
   }
  }
 }

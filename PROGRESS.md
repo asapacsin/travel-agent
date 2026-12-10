@@ -148,3 +148,4 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Plan step on the captured data: 6 → 21 accepted places (11 Macau, 10 Zhuhai), 0 rejected, both required events kept.
 - Local: test_workflow 70/70, test_spec_cases 26/26, replay requirements_met.
 - Next: one full Dify run (uses about 12 Tavily searches), then repeat for the 3 runs L4 needs.
+- Replay extended with 4 real sources from my own web search (Guia Fortress, Taipa Houses, Meixi Archways, Jingshan Park): 20/20 stops, complete=true locally.

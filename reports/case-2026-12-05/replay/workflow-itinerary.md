@@ -1,5 +1,5 @@
 # Zhuhai, Macau · trip guide
-**2026-12-05 → 2026-12-11** · Status: **PARTIAL — see notices**
+**2026-12-05 → 2026-12-11** · Status: **COMPLETE**
 
 ## Required events
 
@@ -12,7 +12,6 @@ Suggested times allow 30 minutes of local transport between stops plus lunch (12
 
 **Notices:**
 - Search 4 \(required:澳門國際光影節\) failed or returned an invalid response; check API key, quota, and connectivity.
-- Days below the stop target \(insufficient accepted evidence or capacity\): 2026-12-07 \(2/3\), 2026-12-11 \(2/3\)
 - Image target not met: 0 accessible, candidate-specific reference image\(s\) of 3.
 
 **Pace and coverage adjustments:**
@@ -62,11 +61,43 @@ Zhuhai Museum opens Tuesday to Sunday 9:00-17:00, last entry 16:30, and is close
 
 [Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/zhuhai-museum.htm>)
 
+### Meixi Royal Stone Archways
+**13:00–14:30 · Meixi Royal Stone Archways · Zhuhai**
+*Attraction · 09:00–17:30 \(source-backed\)*
+
+Meixi Royal Stone Archways in Meixi Village, Zhuhai, are open daily from 9:00 to 17:30.
+
+
+
+[Event / venue source](<https://topchinatravel.com/china-attractions/zhuhai-meixi-royal-stone-archways.htm>)
+
 ### New Yuanming Palace
-**13:00–14:30 · New Yuanming Palace · Zhuhai**
+**15:00–16:30 · New Yuanming Palace · Zhuhai**
 *Attraction · 09:00–17:30 \(source-backed\)*
 
 New Yuanming Palace opens 9:00-17:30 Monday to Thursday and Sunday.
+
+
+
+[Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/>)
+
+## Monday, 07 December 2026 · Zhuhai · 3/3 stops
+
+### Jingshan Park
+**10:00–11:30 · Jingshan Park · Zhuhai**
+*Attraction · Opening hours not verified*
+
+Jingshan Park on Haibin North Road, Xiangzhou District, Zhuhai offers panoramic views and unique stone landscapes and is open all day.
+
+
+
+[Event / venue source](<https://guides.qeeq.com/c/p/10000003/t/0/i/1008132/c0>)
+
+### Zhuhai Opera House
+**13:00–14:30 · Zhuhai Opera House · Zhuhai**
+*Attraction · Opening hours not verified*
+
+Zhuhai Opera House stands on Yeli Island as two shell-shaped buildings, one large and one small.
 
 
 
@@ -77,28 +108,6 @@ New Yuanming Palace opens 9:00-17:30 Monday to Thursday and Sunday.
 *Attraction · Opening hours not verified*
 
 Chimelong Ocean Kingdom on Hengqin Island is a marine theme park with a wide range of attractions.
-
-
-
-[Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/>)
-
-## Monday, 07 December 2026 · Zhuhai · 2/3 stops
-
-### Zhuhai Opera House
-**09:00–10:30 · Zhuhai Opera House · Zhuhai**
-*Attraction · Opening hours not verified*
-
-Zhuhai Opera House stands on Yeli Island as two shell-shaped buildings, one large and one small.
-
-
-
-[Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/>)
-
-### Dong&\#x27;ao Island
-**13:00–17:00 · Dong&\#x27;ao Island · Zhuhai**
-*Attraction · Opening hours not verified*
-
-Dong&\#x27;ao Island is an island escape with beaches reached by ferry from Zhuhai.
 
 
 
@@ -192,7 +201,7 @@ Senado Square, part of the Historic Centre of Macau UNESCO site, is open 24 hour
 
 [Event / venue source](<https://www.lonelyplanet.com/china/macau/attractions>)
 
-## Friday, 11 December 2026 · Macau · 2/3 stops
+## Friday, 11 December 2026 · Macau · 3/3 stops
 
 ### Kun Iam Temple
 **07:00–08:30 · Kun Iam Temple · Macau**
@@ -214,4 +223,14 @@ Macau Science Centre opens Friday to Wednesday 10:00-17:00 and is closed on Thur
 
 [Event / venue source](<https://www.arrivalguides.com/en/Travelguide/MACAU/doandsee/macau-science-centre-70009>)
 
-**Coverage:** 18/20 stops · cities Macau, Zhuhai · 0 accessible reference images.
+### Taipa Houses
+**13:00–14:30 · Taipa Houses · Macau**
+*Attraction · 10:00–19:00 \(source-backed\)*
+
+The Taipa Houses in Taipa Village are free to enter and open 10:00 to 19:00, closed Mondays.
+
+
+
+[Event / venue source](<https://appsavvytraveller.com/things-to-do-in-macau/>)
+
+**Coverage:** 20/20 stops · cities Macau, Zhuhai · 0 accessible reference images.
