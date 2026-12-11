@@ -205,3 +205,4 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Attraction stays capped at 150 minutes (run 0439e206: a 240-minute Chimelong visit pushed Tangjiawan off 2026-12-05). Regression test added.
 - Review fixes: "no tickets required" no longer flags a free event as sold out; "no opening hours listed" no longer reads as open 24 hours.
 - Local: test_workflow 89/89, test_spec_cases 30/30, Dec 5 replay complete, Dec 10–16 replay complete. Dify draft not yet updated; L3/L4 not run with this version.
+- Checked 2026-12-11: `web_search_20260318` and `web_fetch_20260318` are both listed in Anthropic's tool reference (web fetch page calls 20260318 its latest version). Model support for web_search_20260318 on claude-sonnet-5-5 not confirmed from the docs.
