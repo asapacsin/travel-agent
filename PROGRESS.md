@@ -168,3 +168,40 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Fixed: stays are capped to fit their opening window around meals and gaps; select fills stops the matcher skipped from images whose own description names the stop (same name check). Tests updated to assert each image is the stop's own photo.
 - Plan re-run on the saved inputs (no searches): 20/20 stops, AIE and light festival both scheduled.
 - Local: 77/77, 26/26, replay 20/20.
+
+## 2026-12-10 — Sonnet web search replaces Tavily (Sonnet export)
+- Goal: deliver a one-week trip starting today (2026-12-10..16) covering Zhuhai and Macau with events actually running then.
+- `dist/trip-planner-v5.2-sonnet.yaml` now runs its 12 text searches on Claude Sonnet 5.5 (`web_search_20260318` + `web_fetch_20260318`, 2 searches and 2 fetches per call) through HTTP nodes to the Anthropic API, keyed by the workflow secret `ANTHROPIC_API_KEY`. It also includes the Word export.
+- Evidence kept: only page text Anthropic fetched and verbatim `cited_text`. The model's own wording is never used as a source.
+- Bug fixed: the "Add more attractions" node shared ID 1795700000041 with search 4, so every earlier export ran 11 of 12 searches. Top-up is now 1795700000061.
+- The 3 image searches still use Tavily (Claude web search returns no image URLs); without a Tavily key, images fail and are reported as missing.
+- Local: 79/79, 26/26, replay 20/20. No live Claude run yet: no API key on this machine.
+- Current-case check against SPEC: late arrival, distinct searches, event target of 2, expired events, bilingual image names, border transfer, Word output and duplicates all have tests. Added: sold-out / fully-booked tickets (English and Chinese) are flagged on the stop and listed as a warning. 80/80, 27/27, replay 20/20.
+- Remaining for SPEC completion: L4 (three live runs of the Dec 10–16 Zhuhai/Macau case on Dify). This needs `ANTHROPIC_API_KEY` set in the imported Sonnet app; it can't be done from this machine.
+
+## 2026-12-10 — Attractions enforced (SPEC "Attractions are required")
+- render: counts attractions separately per day and per city; `coverage_met`/`complete` false below the minimum (8 per city on a 2-city week, 2 per full day, 1 on a late-arrival/transfer day). Day headings show attraction counts.
+- plan: city split prefers a split where both cities can reach the minimum; a late-arrival evening only counts for a city that has a place open then (source-backed hours).
+- common: date parser reads `12月5日至2027年1月10日` (start year from the explicit end year) and `2026.12.05 — 2027.01.10`; a range with no year still rejected. Hours: an explicit "no opening hour" / "open 24 hours" / "全天開放" in the cited excerpt gives 00:00–23:59. Guide text no longer shows `&#x27;` for apostrophes.
+- Labelled test (replay_week_1210.py; saved real Dec 10 pages, assistant-written model answer, no Dify, no images): 17 stops, 17 attractions (Zhuhai 9, Macau 8), every day meets its attraction minimum. Still PARTIAL: 0/2 current events — saved pages give no evening hours for Light Up Macao and no year-backed end date for Airshow China. Output: reports/trip-2026-12-10-attractions-test/.
+- Tests: test_workflow 82/82, test_spec_cases 29/29, Dec 5 replay 20/20 complete. Not committed. L3/L4 still open.
+
+## 2026-12-10 — Guide built by the workflow (no Dify, per user)
+- plan: an event whose source gives only a start time ("Lights on at 18:00") is scheduled from it; label "from 18:00 (source-backed); end time not stated".
+- render: on a late-arrival evening (1 slot) a dated event in that slot satisfies the day's attraction minimum (SPEC updated).
+- replay_week_1210.py adds the official Light Up Macao page (fetched in browser 2026-12-10) and 3 Wikimedia Commons photos checked live. Result: 18/18 stops, 17 attractions (Zhuhai 8, Macau 9), Light Up Macao on Dec 10 19:00, 3/3 photos, coverage_met true. Still 1/2 current events: Airshow China end date not provable (airshow.com.cn unreachable).
+- Output: reports/trip-2026-12-10-attractions-test/Zhuhai-Macau-10-16-Dec-2026.docx. Tests 82/82, 29/29. Not committed.
+
+## 2026-12-10 — Dec 10–16 guide COMPLETE (local workflow build)
+- plan: event dates may come from a second cited page that names the event (`date_source_id`); date quote is grounded on that page. Evening events no longer use a daytime slot.
+- Airshow China dated by Global Times (2026-07): "held from December 7 to 13, 2026, in Zhuhai"; venue from atndr. Light Up Macao from official site ("Lights on at 18:00").
+- Result: Status COMPLETE — 19 stops, 17 attractions (Zhuhai 9, Macau 8), 2 current events, 3/3 photos. Tests 83/83, 30/30; Dec 5 replay complete.
+- Word file: reports/trip-2026-12-10-attractions-test/Zhuhai-Macau-10-16-Dec-2026.docx. L3/L4 waived by user (see SPEC). Not committed.
+
+## 2026-12-11 — SPEC 5.1 deterministic schedule check + regeneration loop (implemented)
+- plan: `check_schedule` (code, not the model) checks every day's stop target and attraction minimum, per-city attraction minimum, overlaps and travel gaps, opening windows, meal breaks, border-transfer allowance, arrival time, evening events in daytime, and required events. Outputs `gaps` (exact requests with code-computed free windows) and `names` (every place proposed or rejected).
+- Graph: top-up → Plan pass 1 (70) → Fill schedule gaps round 1 (72) → Plan pass 2 (71) → Fill schedule gaps round 2 (73) → final plan (7). Max 2 rounds; gap-fill calls may only add candidates, which pass the same evidence checks; times always set by code.
+- Unfilled gaps: guide is PARTIAL with "Schedule check failed: …"; quality report `schedule_check` has passed, failures and per-round gaps_requested / proposed / accepted.
+- Attraction stays capped at 150 minutes (run 0439e206: a 240-minute Chimelong visit pushed Tangjiawan off 2026-12-05). Regression test added.
+- Review fixes: "no tickets required" no longer flags a free event as sold out; "no opening hours listed" no longer reads as open 24 hours.
+- Local: test_workflow 89/89, test_spec_cases 30/30, Dec 5 replay complete, Dec 10–16 replay complete. Dify draft not yet updated; L3/L4 not run with this version.

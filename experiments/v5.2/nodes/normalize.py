@@ -1,3 +1,28 @@
+def claude_results(msg):
+    """Turn a Claude web_search/web_fetch reply into search results. Only page text Anthropic fetched
+    and verbatim cited_text are kept as evidence; the model's own wording is never used as a source."""
+    pages = {}
+    def add(url, title, text):
+        if isinstance(url, str) and isinstance(text, str) and text.strip():
+            page = pages.setdefault(url, dict(url=url, title=title or url, parts=[]))
+            if text.strip() not in page['parts']:
+                page['parts'].append(text.strip())
+    for block in msg.get('content') or []:
+        if not isinstance(block, dict):
+            continue
+        if block.get('type') == 'web_fetch_tool_result':
+            res = block.get('content') or {}
+            doc = res.get('content') or {} if isinstance(res, dict) else {}
+            src = doc.get('source') or {} if isinstance(doc, dict) else {}
+            add(res.get('url') if isinstance(res, dict) else None, doc.get('title') if isinstance(doc, dict) else '', src.get('data') if isinstance(src, dict) else None)
+        for c in block.get('citations') or []:
+            if isinstance(c, dict):
+                add(c.get('url'), c.get('title') or '', c.get('cited_text'))
+    if not pages and msg.get('type') != 'message':
+        return {}
+    return {'results': [dict(url=p['url'], title=p['title'], content='\n'.join(p['parts'])) for p in pages.values()]}
+
+
 def main(body_1: str, body_2: str, body_3: str, body_4: str = '{}', body_5: str = '{}', body_6: str = '{}', body_7: str = '{}',
          body_8: str = '{}', body_9: str = '{}', body_10: str = '{}', body_11: str = '{}', body_12: str = '{}', context: str = '{}') -> dict:
     ctx = parse_json(context, {})
@@ -10,6 +35,8 @@ def main(body_1: str, body_2: str, body_3: str, body_4: str = '{}', body_5: str 
         if not role:
             continue
         obj = parse_json(body, {})
+        if isinstance(obj, dict) and isinstance(obj.get('content'), list):
+            obj = claude_results(obj)
         results = obj.get('results') if isinstance(obj, dict) else None
         if not isinstance(results, list):
             errors.append(f'Search {i} ({role}) failed or returned an invalid response; check API key, quota, and connectivity.')

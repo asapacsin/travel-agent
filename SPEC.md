@@ -20,6 +20,23 @@ workflow output. The user uploads our exported workflow to Dify for native testi
 - Give both cities meaningful coverage, with time for meals, rest and one border
   transfer. Default coverage stays three substantive stops per day, with explicit
   justified reductions for late arrival, transfer or a substantial event visit.
+- **Attractions are required, not optional.** Events never replace attractions.
+  - Each city: at least **8 distinct, source-backed attractions** scheduled across
+    its days. Attractions are permanent places a visitor can go: museums, temples,
+    heritage streets, parks, waterfronts, viewpoints, islands, villages, local-food
+    streets and markets.
+  - Each full day: at least **2 attractions** plus any events. On a late-arrival evening whose one slot holds a dated event, that event counts for the day. A transfer day or a
+    late-arrival day needs at least 1, with the reduction explained.
+  - Every attraction needs its venue, city, a description of what the visitor sees
+    or does, a source link and opening hours (or "not verified").
+  - The report counts attractions and events separately, per day and per city.
+    `coverage_met` is false when the attraction minimums aren't met, however many
+    events are scheduled.
+  - Retrieval must run dedicated attraction searches for each city. A second
+    extraction pass must add places not already proposed whenever the first pass
+    returns fewer than the minimum.
+  - Regression: the December 10 diagnostic scheduled only 8 attractions in 7 days
+    (1 on Dec 10, 13 and 14), 10/20 stops in total. Fix and retest this.
 - Return an actual **.docx file** in the Dify End node's `word_document` file list.
   Preserve notices, event details, source links and reference photos in the file.
   Inspect the generated document. A chat itinerary alone does not satisfy delivery.
@@ -98,6 +115,26 @@ Cluster stops geographically. Use contiguous city stays where practical. Show ho
 
 Allow time for meals, rest, walking, and local transport. Cross-border movement requires a separate border/transport/luggage allowance, not the existing generic 30-minute transfer gap. State planning estimates and their basis; do not present them as verified live travel times. Do not schedule simultaneous stops or two stops requiring impossible travel between them.
 
+### 5.1 Deterministic schedule check and regeneration loop (required)
+
+The trip's time plan must be checked by **deterministic code**, never by the model's own judgement. After each planning pass, a code node checks the schedule against hard rules and returns a pass/fail list:
+
+- every day meets its stop target and attraction minimum (section "Attractions are required"), with only the reported, justified reductions (late arrival, transfer, substantial event);
+- no two stops overlap; each stop sits inside its source-backed opening window (or the 09:00–18:00 default when hours are unverified, labelled as such);
+- meal breaks (12:00–13:00, 18:00–19:00), the 30-minute local gap and the border-transfer allowance are kept;
+- no stop longer than its window allows, and no single attraction longer than 150 minutes unless the source states a longer visit, so one stop cannot crowd out the day's other stops;
+- every required event is scheduled inside its proven dates and hours, or reported as not scheduled with the reason;
+- evening events only in the evening; nothing before the client's arrival time.
+
+If any rule fails, the workflow must **not** stop at a partial plan. It feeds the failure list back to the extraction model with the specific gaps (for example "2026-12-05 Zhuhai needs 1 more attraction open 13:00–18:00; do not repeat: …") and asks for new source-backed candidates only. The new candidates go through the same evidence validation, and the code check runs again.
+
+- Bound the loop: at most **2 regeneration rounds** (configurable), so cost and run time stay predictable.
+- The model may only add candidates; it never edits times or overrides the check. Times are always set by code.
+- If the gaps remain after the last round, the itinerary is reported PARTIAL with each failed rule listed in the guide and the quality report. Nothing is invented to fill a slot.
+- The quality report records each round: the failed rules, candidates requested, candidates accepted, and the rules still failing.
+
+A regression test must reproduce Dify run 0439e206 (2026-12-05 had 2 of 3 stops because a 240-minute Chimelong visit filled the afternoon) and show the check and loop reach 3 stops that day.
+
 Check event-related transport disruption, including the relevant Macau marathon arrangements for the benchmark weekend. When travel eligibility or repeat-entry permission is unknown, state the assumption and avoid claiming the user is eligible. No bookings or payments are part of this acceptance task.
 
 ## 6. Visual output and factual descriptions
@@ -151,6 +188,8 @@ The rendered itinerary must display the same omissions and warnings as the JSON 
 | L2: real-request replay | This exact seven-day request executed through the graph with retained evidence and honest model-transport metadata | V5.1 failed: 3/21 stops, 光影節 missing. **V5.2 live replay 2026-12-04 (bridge model): COMPLETE** — 20/20 stops, AIE 12-05 Zhuhai, 光影節 18:00–22:00 window, both cities, 3 accessible images. Evidence: `reports/case-2026-12-05/v5.2-live/`. Bridge model ≠ gpt-4o-mini |
 | L3: native deployment | Import the exact exported artifact into Dify; configure actual provider/plugin; use native HTTP and Linux sandbox; execute successfully | NOT_RUN |
 | L4: unattended live acceptance | Three consecutive runs with actual configured model and live retrieval; all semantic criteria assessed | NOT_RUN |
+
+**2026-12-10 decision by the user:** Dify is not needed for this delivery ("you dont need dify", "you finish the workflow here"). L3 and L4 are waived for it, not passed. They stay NOT_RUN, and the Dify export still needs them before any Dify release. This delivery is accepted on L0–L2 plus the local build of the Dec 10–16 guide (`experiments/v5.2/replay_week_1210.py`, `reports/trip-2026-12-10-attractions-test/Zhuhai-Macau-10-16-Dec-2026.docx`).
 
 Release readiness requires L0–L4. A current-assistant file bridge is a useful diagnostic adapter, not the configured `gpt-4o-mini`, not an unattended run, and not native Dify acceptance. Synthetic fixtures, manual extraction responses, a substituted model, or a manually authored itinerary cannot satisfy L3/L4.
 

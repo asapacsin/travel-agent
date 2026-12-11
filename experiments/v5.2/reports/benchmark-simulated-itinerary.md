@@ -12,13 +12,10 @@ Suggested times allow 30 minutes of local transport between stops plus lunch (12
 
 **City transfer:** 2026-12-08 09:00–12:30 — Zhuhai → Macau. Planning estimate for hotel check-out, cross-border crossing \(e.g. Gongbei–Border Gate or Hengqin port\), luggage and check-in; not a verified live travel time. Entry eligibility and permits are not checked.
 
-**Notices:**
-- Search 4 \(required:澳門國際光影節\) failed or returned an invalid response; check API key, quota, and connectivity.
-
 **Pace and coverage adjustments:**
 - 2026-12-08: target 2 stops instead of 3 because 09:00–12:30 is reserved for the Zhuhai → Macau transfer.
 
-## Saturday, 05 December 2026 · Zhuhai · 3/3 stops
+## Saturday, 05 December 2026 · Zhuhai · 3/3 stops · 2 attractions
 
 ### Zhuhai Heritage Sight 10
 **09:00–10:30 · Zhuhai Heritage Sight 10 Hall · Zhuhai**
@@ -56,7 +53,7 @@ Admission/registration not confirmed by the cited source; check with the organis
 
 [Event / venue source](<https://tourism.fixture/zhuhai/1>)
 
-## Sunday, 06 December 2026 · Zhuhai · 3/3 stops
+## Sunday, 06 December 2026 · Zhuhai · 3/3 stops · 3 attractions
 
 ### Zhuhai Heritage Sight 8
 **09:00–10:30 · Zhuhai Heritage Sight 8 Hall · Zhuhai**
@@ -88,7 +85,7 @@ Admission/registration not confirmed by the cited source; check with the organis
 
 [Event / venue source](<https://tourism.fixture/zhuhai/2>)
 
-## Monday, 07 December 2026 · Zhuhai · 3/3 stops
+## Monday, 07 December 2026 · Zhuhai · 3/3 stops · 3 attractions
 
 ### Zhuhai Heritage Sight 9
 **09:00–10:30 · Zhuhai Heritage Sight 9 Hall · Zhuhai**
@@ -120,19 +117,29 @@ Admission/registration not confirmed by the cited source; check with the organis
 
 [Event / venue source](<https://tourism.fixture/zhuhai/3>)
 
-## Tuesday, 08 December 2026 · Macau · 2/2 stops
+## Tuesday, 08 December 2026 · Macau · 3/2 stops · 2 attractions
 
 **09:00–12:30 · Transfer to Macau** (check-out, border crossing, luggage, check-in)
 
-### Macau Heritage Sight 4
-**13:00–14:30 · Macau Heritage Sight 4 Hall · Macau**
+### Macau Heritage Sight 1
+**13:00–14:30 · Macau Heritage Sight 1 Hall · Macau**
 *Attraction · Opening hours not verified*
 
-Macau Heritage Sight 4 at Macau Heritage Sight 4 Hall offers galleries, a guided walk and local history displays for visitors.
+Macau Heritage Sight 1 at Macau Heritage Sight 1 Hall offers galleries, a guided walk and local history displays for visitors.
 
 Admission/registration not confirmed by the cited source; check with the organiser or venue.
 
-[Event / venue source](<https://tourism.fixture/macau/4>)
+[Event / venue source](<https://tourism.fixture/macau/1>)
+
+### Macau Heritage Sight 5
+**15:00–16:30 · Macau Heritage Sight 5 Hall · Macau**
+*Attraction · Opening hours not verified*
+
+Macau Heritage Sight 5 at Macau Heritage Sight 5 Hall offers galleries, a guided walk and local history displays for visitors.
+
+Admission/registration not confirmed by the cited source; check with the organiser or venue.
+
+[Event / venue source](<https://tourism.fixture/macau/5>)
 
 ### 澳門國際光影節 2026
 **19:00–20:30 · Fixture Square · Macau** · ⭐ required event
@@ -147,39 +154,7 @@ Admission/registration not confirmed by the cited source; check with the organis
 
 [Event / venue source](<https://gov.fixture/light-2026>)
 
-## Wednesday, 09 December 2026 · Macau · 3/3 stops
-
-### Macau Heritage Sight 1
-**09:00–10:30 · Macau Heritage Sight 1 Hall · Macau**
-*Attraction · Opening hours not verified*
-
-Macau Heritage Sight 1 at Macau Heritage Sight 1 Hall offers galleries, a guided walk and local history displays for visitors.
-
-Admission/registration not confirmed by the cited source; check with the organiser or venue.
-
-[Event / venue source](<https://tourism.fixture/macau/1>)
-
-### Macau Heritage Sight 5
-**13:00–14:30 · Macau Heritage Sight 5 Hall · Macau**
-*Attraction · Opening hours not verified*
-
-Macau Heritage Sight 5 at Macau Heritage Sight 5 Hall offers galleries, a guided walk and local history displays for visitors.
-
-Admission/registration not confirmed by the cited source; check with the organiser or venue.
-
-[Event / venue source](<https://tourism.fixture/macau/5>)
-
-### Macau Heritage Sight 8
-**15:00–16:30 · Macau Heritage Sight 8 Hall · Macau**
-*Attraction · Opening hours not verified*
-
-Macau Heritage Sight 8 at Macau Heritage Sight 8 Hall offers galleries, a guided walk and local history displays for visitors.
-
-Admission/registration not confirmed by the cited source; check with the organiser or venue.
-
-[Event / venue source](<https://tourism.fixture/macau/8>)
-
-## Thursday, 10 December 2026 · Macau · 3/3 stops
+## Wednesday, 09 December 2026 · Macau · 3/3 stops · 3 attractions
 
 ### Macau Heritage Sight 2
 **09:00–10:30 · Macau Heritage Sight 2 Hall · Macau**
@@ -211,7 +186,7 @@ Admission/registration not confirmed by the cited source; check with the organis
 
 [Event / venue source](<https://tourism.fixture/macau/9>)
 
-## Friday, 11 December 2026 · Macau · 3/3 stops
+## Thursday, 10 December 2026 · Macau · 3/3 stops · 3 attractions
 
 ### Macau Heritage Sight 3
 **09:00–10:30 · Macau Heritage Sight 3 Hall · Macau**
@@ -243,4 +218,36 @@ Admission/registration not confirmed by the cited source; check with the organis
 
 [Event / venue source](<https://tourism.fixture/macau/10>)
 
-**Coverage:** 20/20 stops · cities Macau, Zhuhai · 3 accessible reference images.
+## Friday, 11 December 2026 · Macau · 3/3 stops · 3 attractions
+
+### Macau Heritage Sight 4
+**09:00–10:30 · Macau Heritage Sight 4 Hall · Macau**
+*Attraction · Opening hours not verified*
+
+Macau Heritage Sight 4 at Macau Heritage Sight 4 Hall offers galleries, a guided walk and local history displays for visitors.
+
+Admission/registration not confirmed by the cited source; check with the organiser or venue.
+
+[Event / venue source](<https://tourism.fixture/macau/4>)
+
+### Macau Heritage Sight 8
+**13:00–14:30 · Macau Heritage Sight 8 Hall · Macau**
+*Attraction · Opening hours not verified*
+
+Macau Heritage Sight 8 at Macau Heritage Sight 8 Hall offers galleries, a guided walk and local history displays for visitors.
+
+Admission/registration not confirmed by the cited source; check with the organiser or venue.
+
+[Event / venue source](<https://tourism.fixture/macau/8>)
+
+### Macau Heritage Sight 11
+**15:00–16:30 · Macau Heritage Sight 11 Hall · Macau**
+*Attraction · Opening hours not verified*
+
+Macau Heritage Sight 11 at Macau Heritage Sight 11 Hall offers galleries, a guided walk and local history displays for visitors.
+
+Admission/registration not confirmed by the cited source; check with the organiser or venue.
+
+[Event / venue source](<https://tourism.fixture/macau/11>)
+
+**Coverage:** 21/20 stops (19 attractions) · cities Macau, Zhuhai · 3 accessible reference images.

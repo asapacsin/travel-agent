@@ -1,0 +1,67 @@
+[
+  {
+    "query": "\"AIE\" 2026 official dates venue Zhuhai Macau",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "\"澳門國際光影節\" OR \"澳門光影節\" OR \"Macao International Light Festival\" 2026 official dates venue Zhuhai Macau",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "\"AIE\" 2026 programme opening hours schedule registration tickets 時間 節目",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "\"澳門國際光影節\" OR \"澳門光影節\" OR \"Macao International Light Festival\" 2026 programme opening hours schedule registration tickets 時間 節目",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai official tourism top visitor attractions historic landmarks museums opening hours",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Macau official tourism top visitor attractions historic landmarks museums opening hours",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai parks waterfront heritage streets local food markets visitor guide",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai, Macau AI and technology, culture, local food cultural exhibitions local food official calendar 2026-12-05 to 2026-12-11",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Macau parks waterfront heritage streets local food markets visitor guide",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Zhuhai, Macau traffic arrangements road closures border crossing marathon events 2026-12-05 to 2026-12-11",
+    "include_images": false,
+    "status": 200
+  },
+  {
+    "query": "Doumen Old Street Doumen Old Street Zhuhai photos",
+    "include_images": true,
+    "status": 200
+  },
+  {
+    "query": "AIE Zhuhai International Convention and Exhibition Center Zhuhai photos",
+    "include_images": true,
+    "status": 200
+  },
+  {
+    "query": "Macau International Light Festival Macao Science Center Macau photos",
+    "include_images": true,
+    "status": 200
+  }
+]

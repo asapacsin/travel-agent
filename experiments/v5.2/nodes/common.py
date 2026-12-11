@@ -94,7 +94,7 @@ def safe_url(value):
 
 
 def md(value):
-    value = html.escape(str(value).replace('\n', ' ').replace('\r', ' '))
+    value = html.escape(str(value).replace('\n', ' ').replace('\r', ' '), quote=False)
     return re.sub(r'([\\`*_{}\[\]()#!|>])', r'\\\1', value)
 
 
@@ -111,6 +111,17 @@ def date_set(phrase):
         end_year=int(ey) if ey else int(y)+(end_month<int(mo))
         found.extend([date(int(y),int(mo),int(day)),date(end_year,end_month,int(ed))])
         range_detected=True
+    if not found:
+        # 12月5日至2027年1月10日: start year left out, taken only from the explicit end year (never guessed).
+        for m in re.finditer(r'(?<![\d年])(\d{1,2})月\s*(\d{1,2})日\s*(?:to|到|-)\s*(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日', phrase):
+            mo, day, ey, em, ed = map(int, m.groups())
+            found.extend([date(ey - (em < mo), mo, day), date(ey, em, ed)])
+            range_detected = True
+    # 2026.12.05 - 2027.01.10 (dotted ISO order, both years written).
+    for m in re.finditer(r'\b(20\d{2})\.(\d{1,2})\.(\d{1,2})\s*-\s*(20\d{2})\.(\d{1,2})\.(\d{1,2})\b', phrase):
+        y, mo, day, ey, em, ed = map(int, m.groups())
+        found.extend([date(y, mo, day), date(ey, em, ed)])
+        range_detected = True
     for m in re.finditer(r'\b(20\d{2})-(\d{1,2})-(\d{1,2})\b', phrase):
         found.append(date(*map(int, m.groups())))
     for m in re.finditer(r'(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日?', phrase):
@@ -192,6 +203,9 @@ def time_ranges(phrase):
     for a,ap,b,bp in re.findall(r'\b(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.)\s*(?:-|–|—|to)\s*(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.)',phrase,re.I):
         result.append(((int(a)%12+(12 if ap.lower().startswith('p') else 0))*60,
                        (int(b)%12+(12 if bp.lower().startswith('p') else 0))*60))
+    # Open public places: the source must say outright that there are no hours (never assumed for a venue).
+    if re.search(r'no opening hours?\b(?! (?:listed|available|published|given|stated|found|yet))|open 24 hours|open around the clock|24/7|全天(?:候)?開放|全天(?:候)?开放|24小[時时]開放|24小[時时]开放', phrase, re.I):
+        result.append((0, 23*60+59))
     return result
 
 

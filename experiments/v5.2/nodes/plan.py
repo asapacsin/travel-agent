@@ -13,13 +13,19 @@ def split_days(days, cities, anchors, candidates=(), today='', first_available=0
         for k in range(1, len(days)):
             block = {d: (order[0] if i < k else order[1]) for i, d in enumerate(days)}
             fit = sum(any(block[d] == a['city'] for d in a['allowed']) for a in anchors)
-            capacity = 0
+            capacity = cities_at_minimum = 0
+            # SPEC: a week across two cities needs at least 8 attractions in each city; prefer splits that allow it.
+            city_minimum = 8 if len(days) >= 7 and len(cities) == 2 else 0
             for city in cities:
                 available = sum(any(block[d] == city for d in c['allowed']) for c in candidates if c['city'] == city)
-                slots = sum((1 if d == today and first_available >= 16*60 else 2 if d == days[k] else 3)
+                # A late-arrival day only counts if this city has a place open after arrival (source-backed hours).
+                late = sum(c['city'] == city and today in c['allowed'] and
+                           c.get('window_end', 18*60) - c.get('duration_minutes', 60) >= first_available for c in candidates)
+                slots = sum((min(1, late) if d == today and first_available >= 16*60 else 2 if d == days[k] else 3)
                             for d in days if block[d] == city)
                 capacity += min(available, slots)
-            score = (fit, capacity, -abs(k - len(days) / 2), order == cities)
+                cities_at_minimum += min(available, slots) >= city_minimum
+            score = (fit, cities_at_minimum, capacity, -abs(k - len(days) / 2), order == cities)
             if best is None or score > best[0]:
                 best = (score, block, days[k])
     if len(days) == 1:
@@ -27,7 +33,63 @@ def split_days(days, cities, anchors, candidates=(), today='', first_available=0
     return best[1], best[2]
 
 
-def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources_2: str = '[]', text_2: str = '') -> dict:
+def attraction_minimums(days, city_days, target_by_day, cities):
+    per_day = {d: min(target_by_day[d], 2 if target_by_day[d] >= 3 else 1) for d in days}
+    per_city = {x: (8 if len(days) >= 7 and len(cities) == 2 else 0) or
+                sum(per_day[d] for d in days if city_days.get(d, cities[0]) == x) for x in cities}
+    return per_day, per_city
+
+
+def check_schedule(days, city_days, target_by_day, transfer_day, today, first_available, cities, scheduled, req_status, busy):
+    """Deterministic schedule check (SPEC 5.1). Returns hard-rule failures and gap requests for the model."""
+    failures, requests = [], []
+    per_day, per_city = attraction_minimums(days, city_days, target_by_day, cities)
+    for d in days:
+        group = sorted((c for c in scheduled if c['visit_date'] == d), key=lambda c: c['visit_time'])
+        late_event = target_by_day[d] <= 1 and any(c['kind'] == 'event' for c in group)
+        need_attr = 0 if late_event else per_day[d] - sum(c['kind'] != 'event' for c in group)
+        need_stops = target_by_day[d] - sum(not c.get('evening') for c in group)
+        for c in group:
+            a = minutes(c['visit_time']); b = a + c['duration_minutes']
+            if a < c['window_start'] or b > c['window_end']:
+                failures.append(f"{d} {c['name']}: {c['visit_time']} outside its opening window")
+            if c.get('evening') and a < 17*60:
+                failures.append(f"{d} {c['name']}: evening event placed in daytime")
+            if d == today and a < first_available:
+                failures.append(f"{d} {c['name']}: before arrival")
+            if any(a < y and x < b for x, y in MEALS) and c['kind'] != 'event':
+                failures.append(f"{d} {c['name']}: overlaps a meal break")
+            if d == transfer_day and a < TRANSFER[1]:
+                failures.append(f"{d} {c['name']}: inside the border-transfer allowance")
+        for x, y in zip(group, group[1:]):
+            if minutes(x['visit_time']) + x['duration_minutes'] + GAP > minutes(y['visit_time']):
+                failures.append(f"{d}: {x['name']} and {y['name']} overlap or leave no travel gap")
+        need = max(need_attr, need_stops)
+        if need > 0:
+            failures.append(f"{d} {city_days[d]}: {target_by_day[d] - need_stops}/{target_by_day[d]} stops, "
+                            f"{per_day[d] - max(need_attr, 0)}/{per_day[d]} attractions")
+            # Free daytime windows (code-computed) so the model proposes places that can actually fit.
+            spans, t = [], (first_available if d == today else 9*60)
+            for x, y, g in sorted(busy(d)):
+                if x - g - t >= 90:
+                    spans.append(f'{t//60:02}:{t%60:02}-{(x-g)//60:02}:{(x-g)%60:02}')
+                t = max(t, y + g)
+            if 18*60 - t >= 90:
+                spans.append(f'{t//60:02}:{t%60:02}-18:00')
+            requests.append(f"{d} in {city_days[d]}: needs {need} more attraction(s) open during {', '.join(spans) or 'any daytime window'}")
+    for x in cities:
+        have = sum(c['city'] == x and c['kind'] != 'event' for c in scheduled)
+        if have < per_city[x]:
+            failures.append(f'{x}: {have}/{per_city[x]} attractions')
+            requests.append(f'{x}: needs {per_city[x] - have} more distinct attraction(s) in total')
+    for r, v in req_status.items():
+        if v['status'] != 'scheduled':
+            failures.append(f"required event {r} not scheduled ({'; '.join(dict.fromkeys(v['reasons']))[:160] or v['status']})")
+    return dict(failures=failures, requests=requests)
+
+
+def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources_2: str = '[]', text_2: str = '',
+         text_3: str = '', text_4: str = '', gaps_1: str = '', gaps_2: str = '') -> dict:
     ctx = json.loads(context)
     all_sources = json.loads(sources) + (parse_json(sources_2, []) or [])
     src = {s['id']: s for s in all_sources}
@@ -41,9 +103,15 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
     first_available = now_minutes + 60 if now_minutes is not None else 24*60
     parsed = parse_json(text, None)
     rows = parsed.get('candidates') if isinstance(parsed, dict) else None
-    extra = parse_json(text_2, None)
-    if isinstance(rows, list) and isinstance(extra, dict) and isinstance(extra.get('candidates'), list):
-        rows = rows + extra['candidates']   # top-up pass; duplicates are dropped by the identity check below
+    rounds = []
+    for i, more in enumerate((text_2, text_3, text_4)):
+        extra = parse_json(more, None)
+        if isinstance(rows, list) and isinstance(extra, dict) and isinstance(extra.get('candidates'), list):
+            rows = rows + extra['candidates']   # top-up / gap-filling passes; duplicates are dropped by the identity check below
+            if i:
+                asked = (gaps_1, gaps_2)[i - 1] if i <= 2 else ''
+                rounds.append(dict(round=i, gaps_requested=[g for g in str(asked or '').split('\n') if g and g != 'none'],
+                                   proposed=len(extra['candidates']), names={str(r.get('name', '')) for r in extra['candidates'] if isinstance(r, dict)}))
     diag = parse_json(diagnostics, {})
     warnings = list(diag.get('errors', []))
     if ctx.get('resolution_note'):
@@ -74,7 +142,8 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             # Swap each model excerpt for the real source passage it came from (paraphrases are common).
             for key in ('evidence', 'date_evidence', 'time_evidence', 'closure_evidence'):
                 if str(c.get(key) or '').strip():
-                    c[key] = ground(c[key], raw)
+                    dsrc = src.get(c.get('date_source_id')) if key == 'date_evidence' else None
+                    c[key] = ground(c[key], dsrc['title'] + '\n' + dsrc['text'] if dsrc else raw)
             if not str(c.get('evidence') or '').strip():
                 # Model summary not traceable to one passage: show the real sentence that names the place.
                 c['evidence'] = name_passage(name, venue, raw)
@@ -103,17 +172,23 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             if candidate_city not in cities:
                 raise ValueError('candidate city must be one of the requested destinations')
             dq = str(c.get('date_evidence') or '').strip()
+            date_corpus, date_title = corpus, s['title']
+            ds = src.get(c.get('date_source_id')) if kind == 'event' and c.get('date_source_id') else None
+            if ds:
+                # Dates from a second page (e.g. a news report) that names the same event; venue stays from the first.
+                date_corpus, date_title = norm(ds['title'] + ' ' + ds['text']), ds['title']
+                c['date_source_url'] = ds['url']
             if kind == 'event' and c.get('start') and c.get('end'):
                 try:
                     a0, b0 = date.fromisoformat(c['start']), date.fromisoformat(c['end'])
                     want = {a0 + timedelta(days=i) for i in range((b0-a0).days+1)} if 0 <= (b0-a0).days <= 370 else set()
                 except ValueError:
                     want = set()
-                if want and not (dq and norm(dq) in corpus and want <= date_set(dq)):
+                if want and not (dq and norm(dq) in date_corpus and want <= date_set(dq)) and not ds:
                     # Model date quote is a paraphrase: use the real sentence naming the event that proves the dates.
                     dq = c['date_evidence'] = date_passage(name, raw, want) or dq
             if kind == 'event':
-                if not dq or len(dq) > 800 or norm(dq) not in corpus or coverage(name, s['title'] + ' ' + dq + ' ' + evidence) < 0.75:
+                if not dq or len(dq) > 800 or norm(dq) not in date_corpus or coverage(name, date_title + ' ' + dq) < 0.75:
                     raise ValueError('event date excerpt must name this event and appear in the source')
                 a, b = date.fromisoformat(c.get('start', '')), date.fromisoformat(c.get('end', ''))
                 proven = date_set(dq)
@@ -139,7 +214,12 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             te = str(c.get('time_evidence') or '')
             op, cl = c.get('opening_time'), c.get('closing_time')
             window_start, window_end, hours_verified = 9*60, 18*60, False
-            if op or cl:
+            start_only = ''
+            if kind == 'event' and op and not cl and minutes(op) is not None and te and norm(te) in corpus \
+                    and re.search(r'(?:lights? on|starts?|begins?|from|opens?)\s*(?:at|from)?\s*' + re.escape(op.lstrip('0') if op[0] == '0' else op), te, re.I):
+                # Source gives only a start ("Lights on at 18:00"): schedule from it; end time stays "not stated".
+                window_start, window_end, hours_verified, start_only = minutes(op), min(minutes(op) + 240, 23*60+59), True, op
+            elif op or cl:
                 if minutes(op) is None or minutes(cl) is None or minutes(cl) <= minutes(op):
                     raise ValueError('invalid opening window')
                 if te and norm(te) in corpus and (minutes(op), minutes(cl)) in time_ranges(te):
@@ -169,11 +249,14 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             # A stay as long as the whole opening window can never be placed around meals and travel gaps.
             if duration > (window_end - window_start) - 90:
                 duration = max(30, (window_end - window_start) - 90)
+            if kind == 'attraction':
+                # One attraction must not fill a whole afternoon and push out the day's other stops (SPEC 5.1).
+                duration = min(duration, 150)
             if req:
                 req_status[req]['status'] = 'evidence-verified'
             candidates.append(dict(id=f'C{len(candidates)+1}', name=name[:200], venue=venue[:200], description=evidence,
                 kind=kind, source_url=s['url'], source_id=s['id'], evidence=evidence, date_evidence=dq,
-                start=c.get('start', '') if kind == 'event' else '', end=c.get('end', '') if kind == 'event' else '',
+                date_source_url=c.get('date_source_url', ''), start=c.get('start', '') if kind == 'event' else '', end=c.get('end', '') if kind == 'event' else '',
                 allowed=allowed, city=candidate_city, required_event=req, evening=evening,
                 closed_weekdays=sorted(closed), time_evidence=te if hours_verified else '',
                 proposed_date=c.get('visit_date'), proposed_time=c.get('visit_time'),
@@ -181,7 +264,10 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
                 notes=c.get('admission') if isinstance(c.get('admission'), str) and norm(c.get('admission')) in corpus else
                       'Admission/registration not confirmed by the cited source; check with the organiser or venue.',
                 hours_verified=hours_verified,
-                hours_label=(f'{op}–{cl} (source-backed)' if hours_verified else 'Opening hours not verified')))
+                hours_label=(f'from {start_only} (source-backed); end time not stated' if start_only else f'{op}–{cl} (source-backed)' if hours_verified else 'Opening hours not verified')))
+            if re.search(r'sold[ -]?out|fully booked|no (?:more )?tickets(?! (?:are |is )?(?:required|needed|necessary))|tickets? (?:are |is )?(?:no longer )?unavailable|售罄|額滿|额满|已滿|已满', candidates[-1]['notes'], re.I):
+                candidates[-1]['notes'] = 'TICKETS REPORTED UNAVAILABLE: ' + candidates[-1]['notes']
+                candidates[-1]['tickets_unavailable'] = True
         except (ValueError, TypeError, KeyError) as e:
             rejected.append(dict(name=str(c.get('name', '?'))[:200] if isinstance(c, dict) else '?', reason=str(e)[:240],
                                  required_event=req))
@@ -213,7 +299,10 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
         for d in c['allowed']:
             if city_days[d] != c['city']:
                 continue
-            count = sum(x['visit_date'] == d for x in scheduled)
+            # Evening events come on top of the day's sights (SPEC: attractions plus any events).
+            count = sum(x['visit_date'] == d and not x.get('evening') for x in scheduled)
+            if c.get('evening'):
+                count = 0 if not any(x['visit_date'] == d and x.get('evening') for x in scheduled) else 99
             if count >= target_by_day[d] and not c['required_event']:
                 continue
             group = busy(d)
@@ -271,12 +360,22 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             if relevant and any(t in sent.casefold() for t in ADVISORY_TERMS) and 20 <= len(sent) <= 400:
                 advisories.append(dict(url=s['url'], title=s['title'][:160], excerpt=sent.strip()))
                 break
+    for c in scheduled:
+        if c.get('tickets_unavailable'):
+            warnings.append(f"Tickets for {c['name']} are reported unavailable by its source; check before going.")
     transfer = None
     if transfer_day:
         transfer = dict(date=transfer_day, from_city=city_days[days[0]], to_city=city_days[transfer_day],
             reserved=f'{TRANSFER[0]//60:02}:{TRANSFER[0]%60:02}–{TRANSFER[1]//60:02}:{TRANSFER[1]%60:02}',
             basis='Planning estimate for hotel check-out, cross-border crossing (e.g. Gongbei–Border Gate or Hengqin port), luggage and check-in; not a verified live travel time. Entry eligibility and permits are not checked.')
+    check = check_schedule(days, city_days, target_by_day, transfer_day, today, first_available, cities, scheduled, req_status, busy)
+    for r in rounds:
+        proposed_names = r.pop('names', set())
+        r['accepted'] = sum(c['name'] in proposed_names for c in candidates)
+    if check['failures']:
+        warnings.append('Schedule check failed: ' + '; '.join(check['failures']))
     plan = dict(context=ctx, days=days, city_days=city_days, transfer=transfer, target_by_day=target_by_day, target_notes=target_notes,
+                schedule_check=dict(passed=not check['failures'], failures=check['failures'], regeneration_rounds=rounds),
                 candidates=candidates, scheduled=scheduled, rejected=rejected, unscheduled=unscheduled_reasons,
                 required_status=req_status, image_targets=targets, warnings=warnings, advisories=advisories[:5],
                 search_diagnostics=diag)
@@ -305,6 +404,9 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
     if dropped:
         warnings.append('Output size limit: dropped candidate(s) ' + ', '.join(dropped))
         out['plan'] = json.dumps(plan, ensure_ascii=False)
+    # For the gap-filling model: what code found missing, and every place already proposed (never repeat them).
+    out['gaps'] = '\n'.join(check['requests']) if check['requests'] else 'none'
+    out['names'] = '\n'.join('- ' + n for n in dict.fromkeys([c['name'] for c in candidates] + [r['name'] for r in rejected])) or '(none)'
     for i in range(3):
         c = targets[i] if i < len(targets) else None
         out[f'body_{i+1}'] = json.dumps(dict(query=(f"{c['name']} {c['venue']} {c['city']} photos" if c else 'No eligible itinerary photo target'),

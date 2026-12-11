@@ -1,0 +1,157 @@
+{
+  "execution_succeeded": true,
+  "requirements_met": true,
+  "coverage_met": true,
+  "visual_target_met": true,
+  "complete": true,
+  "resolved_inputs": {
+    "cities": [
+      "Zhuhai",
+      "Macau"
+    ],
+    "start": "2026-12-05",
+    "end": "2026-12-11",
+    "required_events": [
+      "AIE",
+      "澳門國際光影節"
+    ],
+    "interests": "AI and technology, culture, local food",
+    "resolution_note": ""
+  },
+  "required_events": {
+    "AIE": true,
+    "澳門國際光影節": true
+  },
+  "required_event_status": {
+    "AIE": {
+      "status": "scheduled",
+      "reasons": []
+    },
+    "澳門國際光影節": {
+      "status": "scheduled",
+      "reasons": []
+    }
+  },
+  "candidates": 21,
+  "scheduled": 20,
+  "events": 2,
+  "stops_by_day": {
+    "2026-12-05": 3,
+    "2026-12-06": 3,
+    "2026-12-07": 3,
+    "2026-12-08": 2,
+    "2026-12-09": 3,
+    "2026-12-10": 3,
+    "2026-12-11": 3
+  },
+  "target_by_day": {
+    "2026-12-05": 3,
+    "2026-12-06": 3,
+    "2026-12-07": 3,
+    "2026-12-08": 2,
+    "2026-12-09": 3,
+    "2026-12-10": 3,
+    "2026-12-11": 3
+  },
+  "target_stops": 20,
+  "target_deviations": [
+    "2026-12-08: target 2 stops instead of 3 because 09:00–12:30 is reserved for the Zhuhai → Macau transfer."
+  ],
+  "days_covered": 7,
+  "cities_covered": [
+    "Macau",
+    "Zhuhai"
+  ],
+  "city_days": {
+    "2026-12-05": "Zhuhai",
+    "2026-12-06": "Zhuhai",
+    "2026-12-07": "Zhuhai",
+    "2026-12-08": "Macau",
+    "2026-12-09": "Macau",
+    "2026-12-10": "Macau",
+    "2026-12-11": "Macau"
+  },
+  "transfer": {
+    "date": "2026-12-08",
+    "from_city": "Zhuhai",
+    "to_city": "Macau",
+    "reserved": "09:00–12:30",
+    "basis": "Planning estimate for hotel check-out, cross-border crossing (e.g. Gongbei–Border Gate or Hengqin port), luggage and check-in; not a verified live travel time. Entry eligibility and permits are not checked."
+  },
+  "transport_advisories": [
+    {
+      "url": "https://www.hkemobility.gov.hk/en/traffic-information",
+      "title": "Special Traffic & Transport Arrangement - HKeMobility",
+      "excerpt": "2026-12-11 Temporary Traffic Arrangements on Fanling Highway."
+    }
+  ],
+  "matched_image_urls": 3,
+  "image_checks": [
+    {
+      "candidate_id": "C1",
+      "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1d/a8/aa/dc/caption.jpg?w=900&h=-1&s=1",
+      "http_status": 206,
+      "content_type": "image/jpeg",
+      "accessible": true
+    },
+    {
+      "candidate_id": "C2",
+      "url": "https://storage.googleapis.com/studio-cms-assets/projects/1pqDy5Kmaj/s-2400x1600_v-frms_webp_f0dc59e6-e022-4799-a52e-061328e8ae13_middle.webp",
+      "http_status": 206,
+      "content_type": "image/webp",
+      "accessible": true
+    },
+    {
+      "candidate_id": "C11",
+      "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/19/ea/e2/1e/interesting-old-street.jpg?w=1200&h=1200&s=1",
+      "http_status": 206,
+      "content_type": "image/jpeg",
+      "accessible": true
+    }
+  ],
+  "images_dropped": [],
+  "image_accessibility": "HTTP status and Content-Type checked for each selected URL",
+  "image_identity": "candidate name/venue checked against search description; wrong-city and stock descriptions rejected; pixels not verified",
+  "opening_hours_verified": 3,
+  "opening_hours_unverified": [
+    "C1",
+    "C11",
+    "C6",
+    "C3",
+    "C4",
+    "C7",
+    "C10",
+    "C5",
+    "C8",
+    "C16",
+    "C19",
+    "C12",
+    "C17",
+    "C20",
+    "C13",
+    "C18",
+    "C21"
+  ],
+  "description_count": 20,
+  "description_type": "exact source excerpts naming the stop and venue; truth of the web source not independently verified",
+  "date_interpretation": "explicit ISO, Chinese, and English dates independently parsed; ambiguous dates rejected",
+  "source_domains": 13,
+  "rejected": [],
+  "unscheduled": {
+    "C9": "no feasible slot within hours, capacity and gaps"
+  },
+  "unscheduled_candidate_ids": [
+    "C9"
+  ],
+  "warnings": [],
+  "search_diagnostics": {
+    "sources": 64,
+    "errors": [],
+    "retention": {
+      "sources": 64,
+      "selected": 55,
+      "original_chars": 918822,
+      "kept_chars": 88440
+    }
+  }
+}

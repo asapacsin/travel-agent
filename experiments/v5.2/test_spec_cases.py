@@ -1,3 +1,4 @@
+from pathlib import Path
 """Semantic regression cases required by SPEC.md section 10.
 
 All model responses here are deterministic fixtures. Passing these checks shows that the workflow's own code
@@ -90,6 +91,43 @@ class SpecRegressionChecks(unittest.TestCase):
         self.assertEqual(len(ctx['queries']), len(set(ctx['queries'])))
         self.assertEqual(ctx['event_target'],2)
 
+    def test_sold_out_tickets_are_flagged(self):
+        row, src = light()
+        note = '澳門國際光影節 2026 導賞團門票已售罄。'
+        row = dict(row, admission=note); src = dict(src, content=src['content'] + ' ' + note)
+        p = plan_direct([(row, src)] + [attraction(c,i) for c in ('Zhuhai','Macau') for i in range(10)],
+                        dict(CTX, required_events=['澳門國際光影節']))
+        stop = next(c for c in p['scheduled'] if c['required_event'])
+        self.assertTrue(stop['notes'].startswith('TICKETS REPORTED UNAVAILABLE'))
+        self.assertTrue(any('reported unavailable' in w for w in p['warnings']))
+
+    def test_light_festival_date_forms_and_open_hours(self):
+        import sys; sys.path.insert(0, str(Path(__file__).resolve().parent/'nodes'))
+        from common import date_set, time_ranges
+        for t in ('2026澳門國際光影節（12月5日至2027年1月10日）', '2026.12.05 — 2027.01.10'):
+            d = date_set(t)
+            self.assertEqual((min(d).isoformat(), max(d).isoformat()), ('2026-12-05', '2027-01-10'), t)
+        self.assertEqual(date_set('12月5日至1月10日'), set())  # no year anywhere: never guessed
+        self.assertIn((0, 1439), time_ranges("There is no gate, no ticket booth, no opening hour on Lovers' Road."))
+        self.assertNotIn((0, 1439), time_ranges('Opening hours not listed; check before going.'))
+
+    def test_replay_week_1210_is_complete_with_both_events(self):
+        import subprocess, sys
+        r = subprocess.run([sys.executable, 'replay_week_1210.py'], cwd=Path(__file__).resolve().parent, capture_output=True, text=True, timeout=600)
+        self.assertIn("'complete': True", r.stdout, r.stdout + r.stderr)
+        self.assertIn("'events': 2", r.stdout)
+
+    def test_events_cannot_stand_in_for_attractions(self):
+        render_for = lambda p: json.loads(code(APP, 'render', plan=json.dumps(p), selection='{"accepted":[]}')['quality_report'])
+        rows = [aie('2026-12-05','2026-12-11'), light()] + [attraction(c,i) for c in ('Zhuhai','Macau') for i in range(2)]
+        q = render_for(plan_direct(rows))
+        self.assertFalse(q['attractions_met'])
+        self.assertFalse(q['coverage_met'])
+        self.assertTrue(any(w.startswith('Attraction target not met') for w in q['warnings']))
+        full = render_for(plan_direct([aie('2026-12-05','2026-12-05'), light()] + [attraction(c,i) for c in ('Zhuhai','Macau') for i in range(12)]))
+        self.assertTrue(full['attractions_met'], full['warnings'])
+        self.assertGreaterEqual(min(full['attractions_by_city'].values()), 8)
+
     def test_today_never_gets_a_past_morning_slot(self):
         ctx = dict(CTX, client_date='2026-12-05', client_time='17:25')
         p = plan_direct([aie('2026-12-05','2026-12-05'),light()] + [attraction(c,i) for c in ('Zhuhai','Macau') for i in range(10)],ctx)
@@ -132,7 +170,7 @@ class SpecRegressionChecks(unittest.TestCase):
         self.assertTrue(r['requirements_met'] and r['coverage_met'] and r['visual_target_met'] and r['complete'], r['warnings'])
         self.assertEqual(r['cities_covered'], ['Macau', 'Zhuhai'])
         self.assertEqual(len(r['stops_by_day']), 7)
-        self.assertEqual(r['scheduled'], r['target_stops'])
+        self.assertGreaterEqual(r['scheduled'], r['target_stops'])  # evening events come on top
         self.assertEqual(r['target_stops'], 20)            # 6 x 3 + transfer day 2, reported as deviation
         self.assertEqual(len(r['target_deviations']), 1)
         self.assertGreaterEqual(r['matched_image_urls'], 3)

@@ -80,7 +80,10 @@ class WorkflowChecks(unittest.TestCase):
         self.assertEqual(r['scheduled'],6)
         self.assertEqual(r['matched_image_urls'],3)
         self.assertTrue(r['visual_target_met'])
-        self.assertTrue(r['complete'])
+        # This fixture has only events: under the attractions rule it is a partial result, never complete.
+        self.assertEqual(r['attractions'],0)
+        self.assertFalse(r['complete'])
+        self.assertTrue(any(w.startswith('Attraction target not met') for w in r['warnings']))
         self.assertTrue(all(c['accessible'] for c in r['image_checks']))
         completed = {e['node_id'] for e in trace if e['event']=='NodeRunSucceededEvent'}
         self.assertEqual(len(completed),len(APP['workflow']['graph']['nodes']))
@@ -105,6 +108,76 @@ class WorkflowChecks(unittest.TestCase):
         r=json.loads(out['quality_report'])
         self.assertEqual(r['matched_image_urls'],3)
         self.assertTrue(r['visual_target_met'])
+
+    def test_schedule_gap_is_filled_by_regeneration_round(self):
+        f=fixture(); missing=f['candidates'][-1]
+        out,_=run(APP,dict(f,candidates=f['candidates'][:-1],gapfill_candidates=[[missing],[]]))
+        r=json.loads(out['quality_report'])
+        self.assertEqual(r['scheduled'],6)
+        rounds=r['schedule_check']['regeneration_rounds']
+        self.assertEqual({k:rounds[0][k] for k in ('round','proposed','accepted')},dict(round=1,proposed=1,accepted=1))
+        self.assertTrue(any('2026-12-05 in Macau: needs' in g for g in rounds[0]['gaps_requested']),rounds[0])
+        self.assertFalse(any(' stops,' in x and x.split(' stops,')[0].endswith(('2/3','1/3','0/3')) for x in r['schedule_check']['failures']))
+
+    def test_free_entry_and_unknown_hours_are_not_misread(self):
+        import re as _re
+        ns={}; exec((ROOT/'nodes/common.py').read_text(encoding='utf-8'),ns)
+        self.assertEqual(ns['time_ranges']('There are no opening hours listed for this pavilion.'),[])
+        self.assertEqual(ns['time_ranges']('The promenade has no opening hours.'),[(0,1439)])
+        plan_src=(ROOT/'nodes/plan.py').read_text(encoding='utf-8')
+        pat=_re.search(r"re\.search\(r'(sold\[ -\]\?out[^']*)'", plan_src).group(1)
+        self.assertFalse(_re.search(pat,'Admission is free, no tickets required.',_re.I))
+        self.assertTrue(_re.search(pat,'Sorry, no tickets left for Saturday.',_re.I) or _re.search(pat,'Sold out.',_re.I))
+
+    def test_check_flags_evening_event_in_daytime(self):
+        ns={}; exec((ROOT/'nodes/common.py').read_text(encoding='utf-8')+'\n'+(ROOT/'nodes/plan.py').read_text(encoding='utf-8'),ns)
+        c=dict(name='Light Up Macao',visit_date='2026-12-05',visit_time='10:00',duration_minutes=60,window_start=540,window_end=1320,
+               kind='event',evening=True,city='Macau')
+        chk=ns['check_schedule'](['2026-12-05'],{'2026-12-05':'Macau'},{'2026-12-05':1},None,'2026-12-04',0,['Macau'],[c],{},lambda d:[])
+        self.assertTrue(any('evening event placed in daytime' in f for f in chk['failures']),chk)
+
+    def test_gaps_are_code_computed_with_free_windows(self):
+        src=[dict(id='S1',url='https://a.example/mo',title='Macau guide',
+                  text='Senado Square is the heart of old Macau. A-Ma Temple honours the sea goddess. Mount Fortress overlooks the city.')]
+        mk=lambda n,t:dict(name=n,venue=n,city='Macau',kind='attraction',source_id='S1',evidence=f'{n} is a Macau sight worth a visit.',
+                           visit_date='2026-12-05',visit_time=t,duration_minutes=90)
+        ctx=dict(city='Macau',cities=['Macau'],start='2026-12-05',end='2026-12-05',client_date='2026-12-04',client_time='09:00')
+        rows=[mk('Senado Square','09:00'),mk('A-Ma Temple','13:00'),mk('Mount Fortress','15:00')]
+        def plan_code(r):
+            return code(APP,'plan',text=json.dumps({'candidates':r}),sources=json.dumps(src),context=json.dumps(ctx))
+        short=plan_code(rows[:2])
+        self.assertEqual(short['gaps'],'2026-12-05 in Macau: needs 1 more attraction(s) open during 15:00-18:00')
+        self.assertIn('- Senado Square',short['names'])
+        p=json.loads(short['plan'])
+        self.assertFalse(p['schedule_check']['passed'])
+        full=plan_code(rows)
+        self.assertEqual(full['gaps'],'none')
+        self.assertTrue(json.loads(full['plan'])['schedule_check']['passed'])
+
+    def test_unfilled_gaps_stop_after_two_rounds_and_are_reported(self):
+        import simulate
+        f=fixture()
+        out,trace=run(APP,dict(f,candidates=f['candidates'][:-1],gapfill_candidates=[[],[]]))
+        r=json.loads(out['quality_report'])
+        self.assertEqual(r['scheduled'],5)
+        self.assertEqual([x['round'] for x in r['schedule_check']['regeneration_rounds']],[1,2])
+        self.assertFalse(r['complete'])
+        self.assertIn('Schedule check failed',out['text'])
+        self.assertIn('PARTIAL',out['text'])
+        gap_calls=[e for e in trace if e['node_id'] in ('1795700000072','1795700000073') and e['event']=='NodeRunSucceededEvent']
+        self.assertEqual(len(gap_calls),2)
+
+    def test_dify_run5_long_attraction_does_not_crowd_out_third_stop(self):
+        # 2026-12-05 in run 0439e206: a 240-minute Chimelong visit filled the afternoon and Tangjiawan got no slot.
+        src=[dict(id='S1',url='https://a.example/zh',title='Zhuhai guide',
+                  text='Zhuhai Museum shows city history. Chimelong Ocean Kingdom on Hengqin Island is a marine theme park. Tangjiawan Old Town keeps old lanes and ancestral halls.')]
+        mk=lambda n,t,d:dict(name=n,venue=n,city='Zhuhai',kind='attraction',source_id='S1',evidence=n+' is in Zhuhai and worth a visit.',
+                             visit_date='2026-12-05',visit_time=t,duration_minutes=d)
+        p=plan_for(APP,[mk('Zhuhai Museum','09:00',180),mk('Chimelong Ocean Kingdom','13:00',240),mk('Tangjiawan Old Town','16:00',120)],src,
+                   context=dict(city='Zhuhai',cities=['Zhuhai'],start='2026-12-05',end='2026-12-05',client_date='2026-12-04',client_time='09:00'))
+        self.assertEqual(len(p['scheduled']),3,(p.get('unscheduled'),p.get('rejected')))
+        self.assertTrue(all(c['duration_minutes']<=150 for c in p['scheduled']))
+        self.assertTrue(p['schedule_check']['passed'],p['schedule_check'])
 
     def test_one_day_target_scales(self):
         out,_ = run(APP,fixture(1),dict(DEFAULT_INPUT,end_date='2026-12-05'))
@@ -377,6 +450,46 @@ class WorkflowChecks(unittest.TestCase):
         kwargs=dict(zip(('body_1','body_2','body_3'),bodies))
         self.assertGreater(len(code(BASE,'normalize',**kwargs)['sources']),80000)
         self.assertLessEqual(len(code(APP,'normalize',**kwargs)['sources']),65000)
+
+    def test_sonnet_export_searches_with_claude_not_tavily(self):
+        from graphon.dsl import inspect
+        path = ROOT/'dist/trip-planner-v5.2-sonnet.yaml'
+        inspect(path.read_text(encoding='utf-8'))
+        app = yaml.safe_load(path.read_text(encoding='utf-8'))
+        nodes = [n['data'] for n in app['workflow']['graph']['nodes']]
+        search = [d for d in nodes if d['type'] == 'http-request' and 'Sonnet web search' in d['title']]
+        self.assertEqual(len(search), 12)
+        for d in search:
+            self.assertEqual(d['url'], 'https://api.anthropic.com/v1/messages')
+            self.assertIn('{{#env.ANTHROPIC_API_KEY#}}', d['headers'])
+            self.assertRegex(d['body']['data'][0]['value'], r'^\{\{#1795700000001\.ask_\d+#\}\}$')
+        self.assertTrue(any(d.get('tool_name') == 'md_to_docx' for d in nodes))
+        self.assertTrue(all(v['value'] == '' for v in app['workflow']['environment_variables']))
+        out = code(APP, 'prepare', city='Zhuhai, Macau', start_date='2026-12-10', end_date='2026-12-16', interests='events',
+                   must_visits='', request='one week starting now', client_date='2026-12-10', client_time='09:00')
+        ask = json.loads(out['ask_1'])
+        self.assertEqual(ask['model'], 'claude-sonnet-5-5')
+        self.assertEqual({t['name'] for t in ask['tools']}, {'web_search', 'web_fetch'})
+        self.assertIn('2026-12-10', ask['messages'][0]['content'])
+
+    def test_claude_reply_keeps_only_fetched_text_and_cited_quotes(self):
+        page = 'Macao Light Festival 2026 runs from 5 December 2026 to 1 January 2027, 19:00-22:00 nightly at Nam Van Lake.'
+        reply = {'type': 'message', 'stop_reason': 'end_turn', 'content': [
+            {'type': 'server_tool_use', 'id': 'srv1', 'name': 'web_search', 'input': {'query': 'x'}},
+            {'type': 'web_search_tool_result', 'tool_use_id': 'srv1', 'content': [
+                {'type': 'web_search_result', 'url': 'https://www.macaotourism.gov.mo/', 'title': 'MGTO', 'encrypted_content': 'abc'}]},
+            {'type': 'web_fetch_tool_result', 'tool_use_id': 'srv2', 'content': {'type': 'web_fetch_result', 'url': 'https://www.macaotourism.gov.mo/light',
+                'content': {'type': 'document', 'title': 'Macao Light Festival', 'source': {'type': 'text', 'media_type': 'text/plain', 'data': page}}}},
+            {'type': 'text', 'text': 'The festival is wonderful and open all night.'},
+            {'type': 'text', 'text': 'Winter market dates', 'citations': [{'type': 'web_search_result_location', 'url': 'https://www.iacm.gov.mo/market',
+                'title': 'Winter Market', 'cited_text': 'Winter Market at A-Ma Temple square, 12-14 December 2026, 12:00-21:00.'}]}]}
+        result = code(APP, 'normalize', body_1=json.dumps(reply), body_2='{"type":"error","error":{"type":"authentication_error"}}', body_3='{}')
+        sources = json.loads(result['sources'])
+        self.assertEqual({s['url'] for s in sources}, {'https://www.macaotourism.gov.mo/light', 'https://www.iacm.gov.mo/market'})
+        text = ' '.join(s['text'] for s in sources)
+        self.assertIn('19:00-22:00', text)
+        self.assertNotIn('open all night', text)
+        self.assertTrue(any('Search 2' in e for e in json.loads(result['search_diagnostics'])['errors']))
 
     def test_malformed_search_rows(self):
         data=json.dumps({'results':[None,3,dict(url='javascript:alert(1)',content='bad'),dict(url='https://fixture.example',content=None)]})

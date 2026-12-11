@@ -11,13 +11,12 @@ Suggested times allow 30 minutes of local transport between stops plus lunch (12
 **City transfer:** 2026-12-08 09:00–12:30 — Zhuhai → Macau. Planning estimate for hotel check-out, cross-border crossing \(e.g. Gongbei–Border Gate or Hengqin port\), luggage and check-in; not a verified live travel time. Entry eligibility and permits are not checked.
 
 **Notices:**
-- Search 4 \(required:澳門國際光影節\) failed or returned an invalid response; check API key, quota, and connectivity.
 - Image target not met: 0 accessible, candidate-specific reference image\(s\) of 3.
 
 **Pace and coverage adjustments:**
 - 2026-12-08: target 2 stops instead of 3 because 09:00–12:30 is reserved for the Zhuhai → Macau transfer.
 
-## Saturday, 05 December 2026 · Zhuhai · 3/3 stops
+## Saturday, 05 December 2026 · Zhuhai · 3/3 stops · 2 attractions
 
 ### AIE Expo 2026
 **09:00–12:00 · Zhuhai International Convention &amp; Exhibition Center · Zhuhai** · ⭐ required event
@@ -40,16 +39,16 @@ The Zhuhai Museum and Planning Exhibition Hall on Qinglv Road opens 9:00-17:00, 
 [Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/zhuhai-museum.htm>)
 
 ### Zhuhai Fisher Girl
-**15:00–16:30 · Lovers&\#x27; Road · Zhuhai**
+**15:00–16:30 · Lovers' Road · Zhuhai**
 *Attraction · Opening hours not verified*
 
-The Zhuhai Fisher Girl statue on Lovers&\#x27; Road is a city landmark on the waterfront, and Lovers&\#x27; Road is open all day for seaside walks.
+The Zhuhai Fisher Girl statue on Lovers' Road is a city landmark on the waterfront, and Lovers' Road is open all day for seaside walks.
 
 
 
 [Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/>)
 
-## Sunday, 06 December 2026 · Zhuhai · 3/3 stops
+## Sunday, 06 December 2026 · Zhuhai · 3/3 stops · 3 attractions
 
 ### Zhuhai Museum
 **09:00–10:30 · Zhuhai Museum · Zhuhai**
@@ -81,7 +80,7 @@ New Yuanming Palace opens 9:00-17:30 Monday to Thursday and Sunday.
 
 [Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/>)
 
-## Monday, 07 December 2026 · Zhuhai · 3/3 stops
+## Monday, 07 December 2026 · Zhuhai · 3/3 stops · 3 attractions
 
 ### Jingshan Park
 **10:00–11:30 · Jingshan Park · Zhuhai**
@@ -103,17 +102,17 @@ Zhuhai Opera House stands on Yeli Island as two shell-shaped buildings, one larg
 
 [Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/>)
 
-### Chimelong Ocean Kingdom
-**15:00–16:30 · Chimelong Ocean Kingdom · Zhuhai**
+### Dong'ao Island
+**15:00–17:30 · Dong'ao Island · Zhuhai**
 *Attraction · Opening hours not verified*
 
-Chimelong Ocean Kingdom on Hengqin Island is a marine theme park with a wide range of attractions.
+Dong'ao Island is an island escape with beaches reached by ferry from Zhuhai.
 
 
 
 [Event / venue source](<https://www.chinahighlights.com/zhuhai/attraction/>)
 
-## Tuesday, 08 December 2026 · Macau · 2/2 stops
+## Tuesday, 08 December 2026 · Macau · 3/2 stops · 2 attractions
 
 **09:00–12:30 · Transfer to Macau** (check-out, border crossing, luggage, check-in)
 
@@ -122,6 +121,16 @@ Chimelong Ocean Kingdom on Hengqin Island is a marine theme park with a wide ran
 *Attraction · Opening hours not verified*
 
 The Ruins of St. Paul, the facade of a Jesuit church that burned in 1835, are open 24 hours with free entry.
+
+
+
+[Event / venue source](<https://www.lonelyplanet.com/china/macau/attractions>)
+
+### Senado Square
+**16:00–17:30 · Senado Square · Macau**
+*Attraction · Opening hours not verified*
+
+Senado Square, part of the Historic Centre of Macau UNESCO site, is open 24 hours.
 
 
 
@@ -137,7 +146,7 @@ The Ruins of St. Paul, the facade of a Jesuit church that burned in 1835, are op
 
 [Event / venue source](<https://www.news.cn/20261205/931926d8d1fc40878e91ddd60e92b620/c.html>)
 
-## Wednesday, 09 December 2026 · Macau · 3/3 stops
+## Wednesday, 09 December 2026 · Macau · 3/3 stops · 3 attractions
 
 ### Mount Fortress
 **07:00–08:30 · Mount Fortress · Macau**
@@ -169,7 +178,7 @@ Macau Cathedral opens daily 9:30-18:00 with free admission.
 
 [Event / venue source](<https://www.lonelyplanet.com/china/macau/attractions>)
 
-## Thursday, 10 December 2026 · Macau · 3/3 stops
+## Thursday, 10 December 2026 · Macau · 3/3 stops · 3 attractions
 
 ### A-Ma Temple
 **07:00–08:30 · A-Ma Temple · Macau**
@@ -191,20 +200,8 @@ Lou Kau Mansion opens Tuesday to Sunday 10:00-18:00.
 
 [Event / venue source](<https://www.lonelyplanet.com/china/macau/attractions>)
 
-### Senado Square
-**16:00–17:30 · Senado Square · Macau**
-*Attraction · Opening hours not verified*
-
-Senado Square, part of the Historic Centre of Macau UNESCO site, is open 24 hours.
-
-
-
-[Event / venue source](<https://www.lonelyplanet.com/china/macau/attractions>)
-
-## Friday, 11 December 2026 · Macau · 3/3 stops
-
 ### Kun Iam Temple
-**07:00–08:30 · Kun Iam Temple · Macau**
+**13:00–14:30 · Kun Iam Temple · Macau**
 *Attraction · 07:00–17:30 \(source-backed\)*
 
 Kun Iam Temple opens daily 7:00-17:30.
@@ -212,6 +209,8 @@ Kun Iam Temple opens daily 7:00-17:30.
 
 
 [Event / venue source](<https://www.lonelyplanet.com/china/macau/attractions>)
+
+## Friday, 11 December 2026 · Macau · 3/3 stops · 3 attractions
 
 ### Macau Science Centre
 **10:00–11:30 · Macau Science Centre · Macau**
@@ -233,4 +232,14 @@ The Taipa Houses in Taipa Village are free to enter and open 10:00 to 19:00, clo
 
 [Event / venue source](<https://appsavvytraveller.com/things-to-do-in-macau/>)
 
-**Coverage:** 20/20 stops · cities Macau, Zhuhai · 0 accessible reference images.
+### Guia Fortress
+**15:00–16:30 · Guia Fortress · Macau**
+*Attraction · 09:00–18:00 \(source-backed\)*
+
+Guia Fortress and Information Centre: 09:00-18:00 \(No admission after 17:30\). Guia Chapel: 10:00-17:00. Free Admission.
+
+
+
+[Event / venue source](<https://www.icm.gov.mo/en/GuiaFortress>)
+
+**Coverage:** 21/20 stops (19 attractions) · cities Macau, Zhuhai · 0 accessible reference images.

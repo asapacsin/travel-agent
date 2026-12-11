@@ -1,0 +1,17 @@
+{
+  "inputs": {
+    "city": "Zhuhai, Macau",
+    "start_date": "2026-12-05",
+    "end_date": "2026-12-11",
+    "must_visits": "AIE;澳門國際光影節",
+    "interests": "AI and technology, culture, local food",
+    "request": "",
+    "client_date": "2026-12-04"
+  },
+  "workflow_sha256": "ad034c9465678a66dd65164615b0ced3f2db6bfe6c48d9aa51d862080c863f2a",
+  "engine": "actual pinned Graphon engine",
+  "live_http": true,
+  "model_transport": "current assistant via file bridge; NOT gpt-4o-mini",
+  "code_executor": "local subprocess, not Linux Dify sandbox",
+  "dify_server": false
+}

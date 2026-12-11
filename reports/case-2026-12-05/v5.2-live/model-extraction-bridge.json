@@ -1,0 +1,237 @@
+{
+  "candidates": [
+    {
+      "name": "AIE",
+      "venue": "Zhuhai International Convention and Exhibition Center",
+      "city": "Zhuhai",
+      "kind": "event",
+      "evidence": "The 2026 Global Intelligent Manufacturing and Electronics Expo (AIE) will be held simultaneously at the Cotai Expo at The Venetian Macao, Macau, and the Zhuhai International Convention and Exhibition Center from December 3 to 5, 2026",
+      "required_event": "AIE",
+      "duration_minutes": 180,
+      "start": "2026-12-03",
+      "end": "2026-12-05",
+      "date_evidence": "The 2026 Global Intelligent Manufacturing and Electronics Expo (AIE) will be held simultaneously at the Cotai Expo at The Venetian Macao, Macau, and the Zhuhai International Convention and Exhibition Center from December 3 to 5, 2026",
+      "visit_date": "2026-12-05",
+      "visit_time": "10:00",
+      "opening_time": "",
+      "closing_time": "",
+      "time_evidence": "",
+      "source_id": "S55"
+    },
+    {
+      "name": "Macau International Light Festival",
+      "venue": "Macao Science Center",
+      "city": "Macau",
+      "kind": "event",
+      "evidence": "The Macau International Light Festival (LIGHT UP MACAO) is a winter light event organized by the Macao Government Tourism Office. Light, interactive and decorative installations are set up across several zones of the city, lit every night and free to visit. The 2026 edition runs from December 5, 2026 to January 10, 2027, 37 nights in all, with the theme \"Starlight‧Transformation: The Light Journey in Macao\". Its four zones hold 30 installations, open 18:00–22:00 every night, and a projection mapping show plays on the facade of the Macao Science Center.",
+      "required_event": "澳門國際光影節",
+      "duration_minutes": 120,
+      "start": "2026-12-05",
+      "end": "2026-12-11",
+      "date_evidence": "The Macau International Light Festival (LIGHT UP MACAO) is a winter light event organized by the Macao Government Tourism Office. Light, interactive and decorative installations are set up across several zones of the city, lit every night and free to visit. The 2026 edition runs from December 5, 2026 to January 10, 2027, 37 nights in all, with the theme \"Starlight‧Transformation: The Light Journey in Macao\". Its four zones hold 30 installations, open 18:00–22:00 every night, and a projection mapping show plays on the facade of the Macao Science Center.",
+      "time_evidence": "The Macau International Light Festival (LIGHT UP MACAO) is a winter light event organized by the Macao Government Tourism Office. Light, interactive and decorative installations are set up across several zones of the city, lit every night and free to visit. The 2026 edition runs from December 5, 2026 to January 10, 2027, 37 nights in all, with the theme \"Starlight‧Transformation: The Light Journey in Macao\". Its four zones hold 30 installations, open 18:00–22:00 every night, and a projection mapping show plays on the facade of the Macao Science Center.",
+      "opening_time": "18:00",
+      "closing_time": "22:00",
+      "visit_time": "19:00",
+      "source_id": "S13"
+    },
+    {
+      "name": "Zhuhai Museum",
+      "venue": "Zhuhai Museum",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "It was a calm, fascinating stop for anyone interested in Chinese art and history. ✨ 📍 Location: Zhuhai Museum, 88 Haihong Road, Xiangzhou District, Zhuhai 🚌 Getting there: Take bus B2, B3, 4, 5, 12, 14, 15, 16 or 204 to Haihong Terminal, then walk about 300 metres east. 🕘 Opening hours: Tuesday–Sunday, 9:00–17:00; last entry at 16:30. Closed Mondays.",
+      "required_event": "",
+      "duration_minutes": 120,
+      "closure_evidence": "Closed Mondays.",
+      "source_id": "S23"
+    },
+    {
+      "name": "Zhuhai Opera House",
+      "venue": "Zhuhai Opera House",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "Zhuhai Opera House ⭐⭐⭐⭐⭐ Address: No. 129 Yuwan Road, Xiangzhou District, Zhuhai Opening Hours: 9:30 AM–6:00 PM Recommended Duration: 1–2 hours The coastal shell design is iconic.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S22"
+    },
+    {
+      "name": "Lovers’ Road",
+      "venue": "Lovers’ Road",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "taking a walk down Lovers’ Road. Lined with palm trees and extending 17 kilometres along the Zhuhai waterfront, this is a place where locals come after work and on weekends to enjoy their free time.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S38"
+    },
+    {
+      "name": "Shijing Mountain Peak",
+      "venue": "Shijing Mountain Peak",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "Shijing Mountain Peak for unrivaled panoramic views of Zhuhai city and the Hong Kong-Zhuhai-Macau Bridge on clear days.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S25"
+    },
+    {
+      "name": "Wanzai Seafood Street",
+      "venue": "Wanzai Seafood Street",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "Dinner at Wanzai Seafood Street — Zhuhai's most famous food strip, right next to the Macau border with views of the Macau casino skyline glittering across the water. Pick your seafood from the ice displays and have it cooked to order — prawns, mantis shrimp, razor clams, and scallops. A generous feast for two runs ¥100–150.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S42"
+    },
+    {
+      "name": "Shanfang Road",
+      "venue": "Shanfang Road",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "Turn into the nameless narrow alleys off Shanfang Road to see old houses of local residents and vintage door plates, away from the crowds.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S43"
+    },
+    {
+      "name": "Linhua Lu",
+      "venue": "Linhua Lu",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "At Gongbei is the border crossing to Macau, the large underground shopping mall, and the shopping street/bar street Linhua Lu.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S26"
+    },
+    {
+      "name": "Hengqin district",
+      "venue": "Hengqin district",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "head to the Hengqin district near Chimelong — the area has been redeveloped with new restaurants and a waterfront promenade.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S42"
+    },
+    {
+      "name": "Doumen Old Street",
+      "venue": "Doumen Old Street",
+      "city": "Zhuhai",
+      "kind": "attraction",
+      "evidence": "Zhuhai Doumen Old Street Explore historic revolutionary sites and stroll through old streets to experience the local Lingnan vibe.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S22"
+    },
+    {
+      "name": "Macau Museum",
+      "venue": "Monte Fort",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "At the Macau Museum in Monte Fort, you can learn about everything from the history and culture of the former colony to the latest architecture and urban planning for the region.",
+      "required_event": "",
+      "duration_minutes": 120,
+      "source_id": "S35"
+    },
+    {
+      "name": "Macau Tower",
+      "venue": "Macau Tower",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "Macau Tower is one of the world’s top independent observation towers, ranking among the ten tallest of its kind and a proud member of the World Federation of Great Towers. Standing at 338 meters (1,109 feet) tall with 58 floors, it is one of Macau’s most recognizable landmarks and offers breathtaking panoramic views of the city and neighboring Zhuhai.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S31"
+    },
+    {
+      "name": "Macao Giant Panda Pavilion",
+      "venue": "Macao Giant Panda Pavilion",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "The Macao Giant Panda Pavilion provides a unique and family-friendly experience. With a rating of 4.5 stars, visitors can observe these gentle creatures in a well-maintained environment. Admission is free, and it’s recommended to visit around 2 PM when the pandas are most active. One tip: arrive early to avoid crowds and plan for transportation, as taxis can be scarce. Note: Closed on Mondays; open other days from 10 AM-1 PM and 2 PM-5 PM.",
+      "required_event": "",
+      "duration_minutes": 60,
+      "closure_evidence": "Closed on Mondays",
+      "time_evidence": "The Macao Giant Panda Pavilion provides a unique and family-friendly experience. With a rating of 4.5 stars, visitors can observe these gentle creatures in a well-maintained environment. Admission is free, and it’s recommended to visit around 2 PM when the pandas are most active. One tip: arrive early to avoid crowds and plan for transportation, as taxis can be scarce. Note: Closed on Mondays; open other days from 10 AM-1 PM and 2 PM-5 PM.",
+      "opening_time": "10:00",
+      "closing_time": "13:00",
+      "source_id": "S32"
+    },
+    {
+      "name": "Guia Fortress",
+      "venue": "Guia Fortress",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "Ascend to Guia Fortress, a historical landmark offering **spectacular views** of Macau. The fortress, rated 4.5 stars, provides a glimpse into the city’s past. Be prepared for a bit of a trek, especially in hot weather, but the panoramic vistas are well worth the effort. Check out the small church, but note that photography may not be allowed inside. Open 10 AM – 5 PM daily.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "time_evidence": "Ascend to Guia Fortress, a historical landmark offering **spectacular views** of Macau. The fortress, rated 4.5 stars, provides a glimpse into the city’s past. Be prepared for a bit of a trek, especially in hot weather, but the panoramic vistas are well worth the effort. Check out the small church, but note that photography may not be allowed inside. Open 10 AM – 5 PM daily.",
+      "opening_time": "10:00",
+      "closing_time": "17:00",
+      "source_id": "S32"
+    },
+    {
+      "name": "Rua da Felicidade",
+      "venue": "Rua da Felicidade",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "Explore Rua da Felicidade with its red shutters and traditional façades, or duck into arcades where you’ll find herbal shops and snack stalls selling beef jerky, almond cookies and other Macanese treats.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S47"
+    },
+    {
+      "name": "Taipa Village",
+      "venue": "Taipa Village",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "Across the water from the Macau Peninsula, Taipa Village preserves a more intimate, low-rise version of the city’s heritage. Narrow lanes lined with pastel townhouses, small temples and local restaurants invite slow wandering, while restored heritage houses showcase how Macanese and Portuguese families once lived.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S47"
+    },
+    {
+      "name": "Senado Square",
+      "venue": "Senado Square",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "Senado Square is the vibrant heart of Macao's Historic Centre, famous for its Portuguese-style mosaic pavement, colorful colonial buildings, shops, and cafés.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S51"
+    },
+    {
+      "name": "Macau Museum of Art",
+      "venue": "Macau Museum of Art",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "The Macau Museum of Art is often overlooked by visitors fixated on the casino and heritage circuits. If you have two hours and want to understand the city's cultural self-image, this is one of the more honest places to spend them.",
+      "required_event": "",
+      "duration_minutes": 120,
+      "source_id": "S46"
+    },
+    {
+      "name": "A-Ma Temple",
+      "venue": "A-Ma Temple",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "The A-Ma Temple gets its most atmospheric incense before 9 AM.",
+      "required_event": "",
+      "duration_minutes": 60,
+      "source_id": "S53"
+    },
+    {
+      "name": "Macau Waterfront and NAPE district",
+      "venue": "Macau Waterfront and NAPE district",
+      "city": "Macau",
+      "kind": "attraction",
+      "evidence": "The Macau Waterfront and NAPE district is the SAR's modern face: a planned reclamation zone along the Outer Harbour that traded fishing grounds for casino towers, promenades, and commercial high-rises.",
+      "required_event": "",
+      "duration_minutes": 90,
+      "source_id": "S46"
+    }
+  ]
+}

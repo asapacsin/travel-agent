@@ -35,13 +35,59 @@
     }
   },
   "candidates": 26,
-  "scheduled": 20,
+  "scheduled": 21,
   "events": 2,
+  "schedule_check": {
+    "passed": true,
+    "failures": [],
+    "regeneration_rounds": [
+      {
+        "round": 1,
+        "gaps_requested": [],
+        "proposed": 0,
+        "accepted": 0
+      },
+      {
+        "round": 2,
+        "gaps_requested": [],
+        "proposed": 0,
+        "accepted": 0
+      }
+    ]
+  },
+  "attractions": 19,
+  "attractions_met": true,
+  "attractions_by_day": {
+    "2026-12-05": 2,
+    "2026-12-06": 3,
+    "2026-12-07": 3,
+    "2026-12-08": 2,
+    "2026-12-09": 3,
+    "2026-12-10": 3,
+    "2026-12-11": 3
+  },
+  "attractions_by_city": {
+    "Zhuhai": 8,
+    "Macau": 11
+  },
+  "attraction_minimum_by_day": {
+    "2026-12-05": 2,
+    "2026-12-06": 2,
+    "2026-12-07": 2,
+    "2026-12-08": 1,
+    "2026-12-09": 2,
+    "2026-12-10": 2,
+    "2026-12-11": 2
+  },
+  "attraction_minimum_by_city": {
+    "Zhuhai": 8,
+    "Macau": 8
+  },
   "stops_by_day": {
     "2026-12-05": 3,
     "2026-12-06": 3,
     "2026-12-07": 3,
-    "2026-12-08": 2,
+    "2026-12-08": 3,
     "2026-12-09": 3,
     "2026-12-10": 3,
     "2026-12-11": 3
@@ -118,24 +164,24 @@
     "C11",
     "C14",
     "C5",
-    "C18",
     "C15",
     "C19",
-    "C22",
     "C16",
     "C20",
     "C23",
     "C17",
     "C21",
-    "C24"
+    "C24",
+    "C18",
+    "C22",
+    "C25"
   ],
-  "description_count": 20,
+  "description_count": 21,
   "description_type": "exact source excerpts naming the stop and venue; truth of the web source not independently verified",
   "date_interpretation": "explicit ISO, Chinese, and English dates independently parsed; ambiguous dates rejected",
   "source_domains": 3,
   "rejected": [],
   "unscheduled": {
-    "C25": "no feasible slot within hours, capacity and gaps",
     "C26": "no feasible slot within hours, capacity and gaps",
     "C6": "no feasible slot within hours, capacity and gaps",
     "C7": "no feasible slot within hours, capacity and gaps",
@@ -147,17 +193,12 @@
     "C7",
     "C8",
     "C9",
-    "C25",
     "C26"
   ],
-  "warnings": [
-    "Search 4 (required:澳門國際光影節) failed or returned an invalid response; check API key, quota, and connectivity."
-  ],
+  "warnings": [],
   "search_diagnostics": {
     "sources": 26,
-    "errors": [
-      "Search 4 (required:澳門國際光影節) failed or returned an invalid response; check API key, quota, and connectivity."
-    ],
+    "errors": [],
     "retention": {
       "sources": 26,
       "selected": 0,

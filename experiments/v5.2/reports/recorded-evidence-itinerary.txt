@@ -10,11 +10,12 @@ RECORDED SEARCH REPLAY. Model extraction is a manually supplied fixture; source 
 Suggested times allow 30 minutes of local transport between stops plus lunch (12:00–13:00) and dinner (18:00–19:00) breaks. These are planning estimates, not live routes. Descriptions are source excerpts; photos are reference images whose URLs were checked to return image content, but whose pixels were not inspected.
 
 **Notices:**
-- Search 4 \(events\) failed or returned an invalid response; check API key, quota, and connectivity.
+- Schedule check failed: 2026-12-05 Macau: 2/3 stops, 0/2 attractions; 2026-12-06 Macau: 0/3 stops, 0/2 attractions; Macau: 0/4 attractions
+- Attraction target not met: days 2026-12-05 \(0/2\), 2026-12-06 \(0/2\); cities Macau \(0/4\).
 - Days below the stop target \(insufficient accepted evidence or capacity\): 2026-12-05 \(2/3\), 2026-12-06 \(0/3\)
 - Image target not met: 0 accessible, candidate-specific reference image\(s\) of 3.
 
-## Saturday, 05 December 2026 · Macau · 2/3 stops
+## Saturday, 05 December 2026 · Macau · 2/3 stops · 0 attractions
 
 ### Macau Food Festival 2026
 **09:00–10:15 · Sai Van Lake Square · Macau**
@@ -36,8 +37,8 @@ Admission/registration not confirmed by the cited source; check with the organis
 
 [Event / venue source](<https://www.threads.com/@ad518_com/post/DgGwghTidcr/feeeel-macau-ai-design-poster-exhibition-dates-december-opening-hours-venue>)
 
-## Sunday, 06 December 2026 · Macau · 0/3 stops
+## Sunday, 06 December 2026 · Macau · 0/3 stops · 0 attractions
 
 No source-backed stop could be assigned for this date.
 
-**Coverage:** 2/6 stops · cities Macau · 0 accessible reference images.
+**Coverage:** 2/6 stops (0 attractions) · cities Macau · 0 accessible reference images.

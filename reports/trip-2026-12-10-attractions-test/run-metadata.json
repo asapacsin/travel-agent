@@ -1,0 +1,17 @@
+{
+ "inputs": {
+  "city": "Macau, Zhuhai",
+  "start_date": "",
+  "end_date": "",
+  "must_visits": "",
+  "interests": "AI technology and longevity when available; current public festivals markets exhibitions; culture local food waterfront walks",
+  "request": "I want a one week trip from now, include real time events over this week for Zhuhai and Macau",
+  "client_date": "2026-12-10",
+  "client_time": "17:25"
+ },
+ "label": "LABELLED TEST RUN - not SPEC L3/L4",
+ "search": "real pages saved from the 2026-12-10 live run (no new searches)",
+ "model": "assistant-written answer from those pages; NOT Claude Sonnet via Dify, NOT gpt-4o-mini",
+ "images": "3 Wikimedia Commons files, URL checked live (status and content type)",
+ "dify_server": false
+}

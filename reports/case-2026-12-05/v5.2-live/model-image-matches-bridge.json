@@ -1,0 +1,19 @@
+{
+  "matches": [
+    {
+      "candidate_id": "C1",
+      "image_id": "I1",
+      "label": "reference photo"
+    },
+    {
+      "candidate_id": "C2",
+      "image_id": "I9",
+      "label": "reference photo"
+    },
+    {
+      "candidate_id": "C11",
+      "image_id": "I11",
+      "label": "reference photo"
+    }
+  ]
+}

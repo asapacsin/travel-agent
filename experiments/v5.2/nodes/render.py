@@ -48,6 +48,24 @@ def main(plan: str, selection: str = '{}', image_diagnostics: str = '{}', status
     cities = ctx.get('cities') or [ctx['city']]
     cities_covered = sorted({c['city'] for c in sched})
     coverage_met = all(by_day[d] >= target_by_day[d] for d in days) and set(cities) <= set(cities_covered)
+    # Attractions are required on their own: events never stand in for them.
+    city_days = p.get('city_days') or {}
+    attr_by_day = {d: sum(c['visit_date'] == d and c['kind'] != 'event' for c in sched) for d in days}
+    attr_by_city = {x: sum(c['city'] == x and c['kind'] != 'event' for c in sched) for x in cities}
+    attr_min_day = {d: min(target_by_day[d], 2 if target_by_day[d] >= 3 else 1) for d in days}
+    # A late-arrival evening has one slot; a dated event there is the better use of it.
+    for d in days:
+        if target_by_day[d] <= 1 and any(c['visit_date'] == d and c['kind'] == 'event' for c in sched):
+            attr_min_day[d] = 0
+    attr_min_city = {x: (8 if len(days) >= 7 and len(cities) == 2 else 0) or
+                     sum(attr_min_day[d] for d in days if city_days.get(d, cities[0]) == x) for x in cities}
+    short_days = [f'{d} ({attr_by_day[d]}/{attr_min_day[d]})' for d in days if attr_by_day[d] < attr_min_day[d]]
+    short_cities = [f'{x} ({attr_by_city[x]}/{attr_min_city[x]})' for x in cities if attr_by_city[x] < attr_min_city[x]]
+    attractions_met = not short_days and not short_cities
+    if not attractions_met:
+        warnings.append('Attraction target not met: ' + '; '.join(
+            (['days ' + ', '.join(short_days)] if short_days else []) + (['cities ' + ', '.join(short_cities)] if short_cities else [])) + '.')
+    coverage_met = coverage_met and attractions_met
     target_stops = sum(target_by_day.values())
     n = len(sched)
     distinct_images = len({a['url'] for a in accepted.values()})
@@ -87,7 +105,7 @@ def main(plan: str, selection: str = '{}', image_diagnostics: str = '{}', status
     if deviations:
         lines += ['**Pace and coverage adjustments:**'] + [f'- {md(d)}' for d in deviations] + ['']
     for d in days:
-        lines += [f"## {date.fromisoformat(d):%A, %d %B %Y} · {md(p.get('city_days', {}).get(d, ''))} · {by_day[d]}/{target_by_day[d]} stops", '']
+        lines += [f"## {date.fromisoformat(d):%A, %d %B %Y} · {md(p.get('city_days', {}).get(d, ''))} · {by_day[d]}/{target_by_day[d]} stops · {attr_by_day[d]} attractions", '']
         group = [c for c in sched if c['visit_date'] == d]
         if p.get('transfer') and p['transfer']['date'] == d:
             lines += [f"**{p['transfer']['reserved']} · Transfer to {md(p['transfer']['to_city'])}** (check-out, border crossing, luggage, check-in)", '']
@@ -102,7 +120,7 @@ def main(plan: str, selection: str = '{}', image_diagnostics: str = '{}', status
                 a = accepted[c['id']]
                 lines += [f"![{md(c['name'])} — {a['label']}](<{a['url']}>)", f"*{md(a['label'])} — {md(a['description'][:140])}*", '']
             lines += [md(c['description']), '', md(c['notes']), '', f"[Event / venue source](<{c['source_url']}>)", '']
-    lines += [f"**Coverage:** {n}/{target_stops} stops · cities {', '.join(cities_covered) or 'none'} · {distinct_images} accessible reference images."]
+    lines += [f"**Coverage:** {n}/{target_stops} stops ({n - sum(c['kind'] == 'event' for c in sched)} attractions) · cities {', '.join(cities_covered) or 'none'} · {distinct_images} accessible reference images."]
     report = dict(
         execution_succeeded=True, requirements_met=requirements_met, coverage_met=coverage_met,
         current_events_met=events_met, event_target=event_target,
@@ -111,6 +129,9 @@ def main(plan: str, selection: str = '{}', image_diagnostics: str = '{}', status
                              interests=ctx.get('interests', ''), resolution_note=ctx.get('resolution_note', '')),
         required_events={r: v['status'] == 'scheduled' for r, v in req.items()}, required_event_status=req,
         candidates=len(p['candidates']), scheduled=n, events=sum(c['kind'] == 'event' for c in sched),
+        schedule_check=p.get('schedule_check', {}),
+        attractions=n - sum(c['kind'] == 'event' for c in sched), attractions_met=attractions_met,
+        attractions_by_day=attr_by_day, attractions_by_city=attr_by_city, attraction_minimum_by_day=attr_min_day, attraction_minimum_by_city=attr_min_city,
         stops_by_day=by_day, target_by_day=target_by_day, target_stops=target_stops, target_deviations=deviations,
         days_covered=sum(v > 0 for v in by_day.values()), cities_covered=cities_covered, city_days=p.get('city_days', {}),
         transfer=p.get('transfer'), transport_advisories=p.get('advisories', []),

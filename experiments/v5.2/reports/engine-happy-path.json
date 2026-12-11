@@ -85,6 +85,11 @@
     "error": null
   },
   {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
     "event": "NodeRunSucceededEvent",
     "node_id": "1795700000001",
     "error": null
@@ -136,6 +141,21 @@
   },
   {
     "event": "NodeRunStartedEvent",
+    "node_id": "1795700000041",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000041",
+    "error": null
+  },
+  {
+    "event": "NodeRunStartedEvent",
     "node_id": "1795700000042",
     "error": null
   },
@@ -200,51 +220,6 @@
     "error": null
   },
   {
-    "event": "NodeRunStartedEvent",
-    "node_id": "1795700000047",
-    "error": null
-  },
-  {
-    "event": "GraphEdgeTakenEvent",
-    "node_id": null,
-    "error": null
-  },
-  {
-    "event": "NodeRunSucceededEvent",
-    "node_id": "1795700000047",
-    "error": null
-  },
-  {
-    "event": "NodeRunStartedEvent",
-    "node_id": "1795700000048",
-    "error": null
-  },
-  {
-    "event": "GraphEdgeTakenEvent",
-    "node_id": null,
-    "error": null
-  },
-  {
-    "event": "NodeRunSucceededEvent",
-    "node_id": "1795700000048",
-    "error": null
-  },
-  {
-    "event": "NodeRunStartedEvent",
-    "node_id": "1795700000049",
-    "error": null
-  },
-  {
-    "event": "GraphEdgeTakenEvent",
-    "node_id": null,
-    "error": null
-  },
-  {
-    "event": "NodeRunSucceededEvent",
-    "node_id": "1795700000049",
-    "error": null
-  },
-  {
     "event": "GraphEdgeTakenEvent",
     "node_id": null,
     "error": null
@@ -256,6 +231,51 @@
   },
   {
     "event": "NodeRunStartedEvent",
+    "node_id": "1795700000047",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000047",
+    "error": null
+  },
+  {
+    "event": "NodeRunStartedEvent",
+    "node_id": "1795700000048",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000048",
+    "error": null
+  },
+  {
+    "event": "NodeRunStartedEvent",
+    "node_id": "1795700000049",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000049",
+    "error": null
+  },
+  {
+    "event": "NodeRunStartedEvent",
     "node_id": "1795700000005",
     "error": null
   },
@@ -301,7 +321,7 @@
   },
   {
     "event": "NodeRunStartedEvent",
-    "node_id": "1795700000041",
+    "node_id": "1795700000061",
     "error": null
   },
   {
@@ -311,7 +331,67 @@
   },
   {
     "event": "NodeRunSucceededEvent",
-    "node_id": "1795700000041",
+    "node_id": "1795700000061",
+    "error": null
+  },
+  {
+    "event": "NodeRunStartedEvent",
+    "node_id": "1795700000070",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000070",
+    "error": null
+  },
+  {
+    "event": "NodeRunStartedEvent",
+    "node_id": "1795700000072",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000072",
+    "error": null
+  },
+  {
+    "event": "NodeRunStartedEvent",
+    "node_id": "1795700000071",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000071",
+    "error": null
+  },
+  {
+    "event": "NodeRunStartedEvent",
+    "node_id": "1795700000073",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000073",
     "error": null
   },
   {
