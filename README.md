@@ -1,10 +1,11 @@
 # Visual Trip Planner — development checkpoint
 
-**Not release-ready.** V5.1 failed the actual seven-day Zhuhai/Macau request with AIE and 光影節. V5.2 (`experiments/v5.2/`) now implements the spec's required behaviour and passes 56/56 checks on the pinned engine and completed a live replay of that benchmark (20/20 stops, both events; model answered via a labelled bridge, not gpt-4o-mini). Native Dify import (L3) and unattended real-model runs (L4) have not been run.
+**Current: v6 showcase workflow (SPEC v2.0).** Import [`trip-planner-v6.yml`](trip-planner-v6.yml) into Dify, enter `TAVILY_API_KEY` (and optionally a `PHOTO_CHECK_USER_AGENT` with your contact URL), and run. Every node ran locally in the pinned Dify graph engine on the Dec 10–16 Zhuhai/Macau request: 7 days, 22 stops, 2 real events, 8/8 checked photos ([guide](reports/trip-2026-12-10-v6/guide.md), [Word file](reports/trip-2026-12-10-v6/Zhuhai-Macau-Trip-Guide-10-16-Dec-2026.docx)). Not yet run on Dify itself or with gpt-4o-mini.
 
-- [`SPEC.md`](SPEC.md): required behavior, measurable performance targets, regression cases, and native Dify release gate.
+- [`SPEC.md`](SPEC.md): showcase spec (v2.0): what the finished trip guide must look like and the simple workflow that makes it. The earlier detailed spec is in [`docs/SPEC-1.2-archive.md`](docs/SPEC-1.2-archive.md).
 - [`PROGRESS.md`](PROGRESS.md): observed results, limitations, unfinished work, and resume instructions.
 - Root source and [`dist/`](dist/): historical V5.1 baseline and secret-free exports.
+- [`experiments/v6/`](experiments/v6/): showcase workflow: `nodes/` (code steps), `build.py` (writes `dist/*.yml`), `run_local.py` (local preview on saved searches), `preview_docx.py` (Word preview), `test_v6.py`.
 - [`experiments/v5.2/`](experiments/v5.2/): current V5.2 implementation and exports, validated to L1 plus a simulated benchmark; not yet natively or live accepted.
 - [`reports/case-2026-12-05/`](reports/case-2026-12-05/): exact user inputs, sanitized run metadata, requests, trace/results, and interrupted-run status.
 - [`docs/v5.1-validation.md`](docs/v5.1-validation.md): historical setup details and original validation boundaries.

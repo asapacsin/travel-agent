@@ -3,6 +3,7 @@ import copy
 import hashlib
 import json
 import logging
+import re
 from pathlib import Path
 import unittest
 import zipfile
@@ -27,6 +28,12 @@ def plan_for(app, rows=None, sources=None, context=None, **kw):
 
 def minutes(v):
     h,m=map(int,v.split(':')); return h*60+m
+
+
+def _start_pattern(hhmm):
+    ns = {}
+    exec((ROOT/'nodes/common.py').read_text(encoding='utf-8'), ns)
+    return ns['start_pattern'](hhmm)
 
 
 def _ds(phrase):
@@ -73,6 +80,20 @@ class WorkflowChecks(unittest.TestCase):
             self.assertEqual(manifest['apps'][0]['sha256'],hashlib.sha256(app).hexdigest())
             self.assertNotIn(b'tvly-',app)
             self.assertTrue(all(v['value']=='' for v in yaml.safe_load(app)['workflow']['environment_variables']))
+
+    def test_written_exports_run_and_declare_every_code_output(self):
+        # Regression: build() returned a graph declaring ask_1..12, but the written Tavily/Word files did not,
+        # so Dify failed the first code node ("Not all output parameters are validated").
+        written = {name: yaml.safe_load((ROOT/f'dist/{name}.yaml').read_text(encoding='utf-8'))
+                   for name in ('trip-planner-v5.2', 'trip-planner-v5.2-word', 'trip-planner-v5.2-sonnet')}
+        for name, app in written.items():
+            nodes = {n['id']: n['data'] for n in app['workflow']['graph']['nodes']}
+            in_memory = {n['id']: n['data'] for n in APP['workflow']['graph']['nodes']}
+            for nid, data in nodes.items():
+                if data['type'] == 'code':
+                    self.assertEqual(set(data['outputs']), set(in_memory[nid]['outputs']), (name, nid))
+        output, _ = run(written['trip-planner-v5.2'], fixture())
+        self.assertEqual(json.loads(output['quality_report'])['scheduled'], 6)
 
     def test_real_engine_happy_path(self):
         output, trace = run(APP,fixture())
@@ -153,6 +174,57 @@ class WorkflowChecks(unittest.TestCase):
         full=plan_code(rows)
         self.assertEqual(full['gaps'],'none')
         self.assertTrue(json.loads(full['plan'])['schedule_check']['passed'])
+
+    def test_local_sim_1213_late_arrival_evening_event_is_the_days_stop(self):
+        # 2026-12-13 local simulation: Light Up Macao filled the arrival evening, yet the check said
+        # "0/1 stops" and asked the model for a daytime attraction on a day with no daytime left.
+        src=[dict(id='S1',url='https://lum.example/',title='Light Up Macao 2026',
+                  text='Light Up Macao 2026 at Macao Science Center runs from 5 December 2026 to 10 January 2027, nightly 18:00–22:00.')]
+        row=dict(name='Light Up Macao 2026',venue='Macao Science Center',city='Macau',kind='event',source_id='S1',start='2026-12-05',end='2027-01-10',
+                 evidence=src[0]['text'],date_evidence=src[0]['text'],visit_date='2026-12-10',visit_time='19:00',duration_minutes=120,
+                 opening_time='18:00',closing_time='22:00',time_evidence=src[0]['text'])
+        ctx=dict(city='Macau',cities=['Macau'],start='2026-12-10',end='2026-12-10',client_date='2026-12-10',client_time='17:25')
+        out=code(APP,'plan',text=json.dumps({'candidates':[row]}),sources=json.dumps(src),context=json.dumps(ctx))
+        p=json.loads(out['plan'])
+        self.assertEqual([c['name'] for c in p['scheduled']],['Light Up Macao 2026'])
+        # The day itself passes; only the city-wide attraction minimum (events never count as attractions) remains.
+        self.assertEqual(p['schedule_check']['failures'],['Macau: 0/1 attractions'])
+        self.assertNotIn('2026-12-10 in Macau',out['gaps'])
+        # With nothing placed that evening, the request names the real evening window, not "any daytime window".
+        out=code(APP,'plan',text=json.dumps({'candidates':[]}),sources=json.dumps(src),context=json.dumps(ctx))
+        self.assertIn('2026-12-10 in Macau: needs 1 more attraction(s) open during 19:00-22:00 (evening only',out['gaps'])
+
+    def test_local_sim_1213_start_only_pm_time_and_bad_hours_keep_the_event(self):
+        # "from 3pm" was not read as a start time and the whole festival was rejected ("invalid opening window").
+        text=('SAVE THE DATE: the 12th Come Together Music Festival 📅 Saturday 12 December 2026, from 3pm '
+              '📍 LETS Livehouse, Zhuhai 🎸 7 live bands and food all day.')
+        src=[dict(id='S1',url='https://fb.example/ctc',title='Come Together Music Festival',text=text)]
+        row=dict(name='12th Come Together Music Festival',venue='LETS Livehouse',city='Zhuhai',kind='event',source_id='S1',
+                 start='2026-12-12',end='2026-12-12',evidence=text,date_evidence=text,visit_date='2026-12-12',visit_time='15:00',
+                 duration_minutes=180,opening_time='15:00',closing_time='',time_evidence=text)
+        ctx=dict(city='Zhuhai',cities=['Zhuhai'],start='2026-12-12',end='2026-12-12',client_date='2026-12-10',client_time='09:00')
+        p=plan_for(APP,[row],src,context=ctx)
+        self.assertEqual(len(p['candidates']),1,p['rejected'])
+        c=p['candidates'][0]
+        self.assertTrue(c['hours_verified'])
+        self.assertEqual(c['hours_label'],'from 15:00 (source-backed); end time not stated')
+        # A start time the source does not state, with no end: kept, hours unverified (never rejected for it).
+        p=plan_for(APP,[dict(row,opening_time='16:30')],src,context=ctx)
+        self.assertEqual(len(p['candidates']),1,p['rejected'])
+        self.assertFalse(p['candidates'][0]['hours_verified'])
+        self.assertTrue(re.search('from ' + _start_pattern('15:00'), 'from 3 p.m.'))
+        self.assertTrue(re.search('from ' + _start_pattern('18:00'), 'from 18:00'))
+        self.assertFalse(re.search('from ' + _start_pattern('15:00'), 'from 3am'))
+
+    def test_local_sim_1213_duplicate_place_is_reported_not_silently_dropped(self):
+        src=[dict(id='S1',url='https://a.example/mo',title='Macau guide',
+                  text='Taipa Village keeps old lanes and pastel houses. The best street food is on Rua Do Cunha in Taipa Village.')]
+        mk=lambda n,v,e:dict(name=n,venue=v,city='Macau',kind='attraction',source_id='S1',evidence=e,visit_date='2026-12-05',visit_time='10:00',duration_minutes=60)
+        p=plan_for(APP,[mk('Taipa Village','Taipa Village','Taipa Village keeps old lanes and pastel houses.'),
+                        mk('Rua Do Cunha','Taipa Village','The best street food is on Rua Do Cunha in Taipa Village.')],src,
+                   context=dict(city='Macau',cities=['Macau']))
+        self.assertEqual([c['name'] for c in p['candidates']],['Taipa Village'])
+        self.assertEqual([(r['name'],r['reason']) for r in p['rejected']],[('Rua Do Cunha','same name or venue as a place already accepted')])
 
     def test_unfilled_gaps_stop_after_two_rounds_and_are_reported(self):
         import simulate

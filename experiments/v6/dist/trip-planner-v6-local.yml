@@ -1,0 +1,1650 @@
+app:
+  description: Searches events, sights and food for one or two cities, plans every day with one model call, fixes timings in code, adds checked photos and exports a polished Word guide.
+  icon: 🧳
+  icon_background: '#E0F2FE'
+  icon_type: emoji
+  mode: workflow
+  name: Trip Planner · showcase guide (v6)
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/openai:1.2.1@402c0004bbbf6bfbafaf348263aa57722bcc02edeef8f1948df80fa9ceb1a5ea
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: en-US
+  description: null
+  icon: 🧳
+  icon_background: '#E0F2FE'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: Trip Planner
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: Tavily search API key; enter privately after importing.
+    id: 6a8c6f62-31c4-4b5e-9a57-6c3f0f6f2a01
+    name: TAVILY_API_KEY
+    selector:
+    - env
+    - TAVILY_API_KEY
+    value: ''
+    value_type: secret
+  - description: User-Agent for the photo checks. Add your contact URL, e.g. "TripPlanner/2.0 (+https://your.site)"; some hosts block checks without one.
+    id: 6a8c6f62-31c4-4b5e-9a57-6c3f0f6f2a02
+    name: PHOTO_CHECK_USER_AGENT
+    selector:
+    - env
+    - PHOTO_CHECK_USER_AGENT
+    value: TripPlannerWorkflow/2.0 (Dify workflow; photo URL check)
+    value_type: string
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .GIF
+      - .WEBP
+      - .SVG
+      allowed_file_types:
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 50
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        knowledge_file_size_limit: 15
+        single_chunk_attachment_limit: 10
+        skill_file_size_limit: 50
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    nodes:
+    - data:
+        desc: ''
+        selected: false
+        title: Trip request
+        type: start
+        variables:
+        - variable: request
+          label: What trip do you want?
+          type: paragraph
+          required: true
+          max_length: 600
+          options: []
+          default: I want a one week trip from now, include real events this week for Zhuhai and Macau
+        - variable: cities
+          label: Cities (one or two, comma separated)
+          type: text-input
+          required: true
+          max_length: 100
+          options: []
+          default: Zhuhai, Macau
+        - variable: interests
+          label: Interests
+          type: text-input
+          required: false
+          max_length: 200
+          options: []
+          default: AI and technology, festivals and markets, culture, local food, waterfront walks
+        - variable: start_date
+          label: Start date (YYYY-MM-DD, optional)
+          type: text-input
+          required: false
+          max_length: 10
+          options: []
+          default: ''
+        - variable: end_date
+          label: End date (YYYY-MM-DD, optional)
+          type: text-input
+          required: false
+          max_length: 10
+          options: []
+          default: ''
+        - variable: client_date
+          label: Today's date (YYYY-MM-DD)
+          type: text-input
+          required: false
+          max_length: 10
+          options: []
+          default: ''
+        - variable: client_time
+          label: Current time (HH:MM, if the trip starts today)
+          type: text-input
+          required: false
+          max_length: 5
+          options: []
+          default: ''
+      height: 186
+      id: '1796000000000'
+      position:
+        x: 0
+        y: 200
+      positionAbsolute:
+        x: 0
+        y: 200
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: code
+        title: Understand the request
+        code_language: python3
+        code: "import json\nimport re\nfrom datetime import date, timedelta\n\nSEARCHES = 8\nWEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']\n\n\ndef resolve_dates(request, start_date, end_date, client_date):\n    today = date.fromisoformat(client_date) if re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', client_date or '') else date.today()\n    text = (request or '').lower()\n    if re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', start_date or ''):\n        start = date.fromisoformat(start_date)\n    else:\n        start = today\n        m = re.search(r'(?:this|next)\\s+(' + '|'.join(WEEKDAYS) + ')', text)\n        if m:\n            ahead = (WEEKDAYS.index(m.group(1)) - today.weekday()) % 7\n            start = today + timedelta(days=ahead + (7 if text[m.start():].startswith('next') and ahead == 0 else 0))\n        elif 'tomorrow' in text:\n            start = today + timedelta(days=1)\n        elif 'next week' in text:\n            start = today + timedelta(days=7 - today.weekday())\n    if re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', end_date or ''):\n        end = date.fromisoformat(end_date)\n    else:\n        n = 7\n        m = re.search(r'(\\d+)\\s*(?:-|\\s)?days?', text)\n        if m:\n            n = int(m.group(1))\n        elif 'weekend' in text:\n            n = 2\n        elif re.search(r'two weeks|2 weeks|fortnight', text):\n            n = 14\n        end = start + timedelta(days=max(1, min(n, 14)) - 1)\n    if end < start:\n        end = start\n    if (end - start).days >= 14:\n        raise ValueError('Please request up to fourteen days per guide.')\n    return start, end, today\n\n\ndef main(request: str = '', cities: str = '', start_date: str = '', end_date: str = '', interests: str = '',\n         client_date: str = '', client_time: str = '') -> dict:\n    city_list = [c.strip() for c in re.split(r'[,;/、，]| and ', cities or '') if c.strip()][:2] or ['Macau']\n    start, end, today = resolve_dates(request, start_date, end_date, client_date)\n    days = [(start + timedelta(days=i)).isoformat() for i in range((end - start).days + 1)]\n    when = f'{start.strftime(\"%B %Y\")}' if start.month == end.month else f'{start.strftime(\"%B\")} {end.strftime(\"%B %Y\")}'\n    span = f'{start.isoformat()} to {end.isoformat()}'\n    queries = []\n    for c in city_list:\n        queries.append(f'{c} events festivals exhibitions concerts {span} dates venue tickets')\n        queries.append(f'{c} top attractions museums temples old streets parks opening hours')\n        queries.append(f'{c} best local food streets markets restaurants where to eat')\n    if len(city_list) == 2:\n        queries.append(f'{city_list[0]} {city_list[1]} border crossing transport travel tips {when}')\n        queries.append(f'{city_list[0]} {city_list[1]} what\\'s on this week {when} official tourism events')\n    else:\n        queries.append(f'{city_list[0]} travel tips transport money weather {when}')\n        queries.append(f'{city_list[0]} night views evening activities light shows night markets')\n    if len(city_list) == 1:\n        c = city_list[0]\n        queries += [f'{c} official tourism museums cultural heritage closing days',\n                    f'{c} waterfront walks scenic parks visitor information',\n                    f'{c} {span} festival exhibition programme official schedule']\n    queries = queries[:SEARCHES]\n    roles = ['events', 'attractions', 'food'] * len(city_list) + ['tips', 'events']\n    arrival = ''\n    if client_time and re.fullmatch(r'\\d{1,2}:\\d{2}', client_time) and start == today:\n        h, m = map(int, client_time.split(':'))\n        t = h * 60 + m + 60\n        arrival = f'{min(t, 23 * 60) // 60:02d}:{min(t, 23 * 60) % 60:02d}'\n    context = dict(request=request, cities=city_list, start=days[0], end=days[-1], days=days,\n                   weekdays={d: WEEKDAYS[date.fromisoformat(d).weekday()].title() for d in days},\n                   interests=interests or 'culture, local food, sights', client_date=today.isoformat(),\n                   first_day_available_from=arrival or '09:00',\
+          \ roles=roles[:SEARCHES])\n    out = {'context': json.dumps(context, ensure_ascii=False)}\n    for i, q in enumerate(queries, 1):\n        out[f'body_{i}'] = json.dumps(dict(query=q, search_depth='advanced', max_results=6, include_raw_content=True,\n                                           include_images=False), ensure_ascii=False)\n    return out\n"
+        variables:
+        - variable: request
+          value_selector:
+          - '1796000000000'
+          - request
+        - variable: cities
+          value_selector:
+          - '1796000000000'
+          - cities
+        - variable: start_date
+          value_selector:
+          - '1796000000000'
+          - start_date
+        - variable: end_date
+          value_selector:
+          - '1796000000000'
+          - end_date
+        - variable: interests
+          value_selector:
+          - '1796000000000'
+          - interests
+        - variable: client_date
+          value_selector:
+          - '1796000000000'
+          - client_date
+        - variable: client_time
+          value_selector:
+          - '1796000000000'
+          - client_time
+        outputs:
+          context:
+            type: string
+            children: null
+          body_1:
+            type: string
+            children: null
+          body_2:
+            type: string
+            children: null
+          body_3:
+            type: string
+            children: null
+          body_4:
+            type: string
+            children: null
+          body_5:
+            type: string
+            children: null
+          body_6:
+            type: string
+            children: null
+          body_7:
+            type: string
+            children: null
+          body_8:
+            type: string
+            children: null
+      height: 90
+      id: '1796000000001'
+      position:
+        x: 300
+        y: 400
+      positionAbsolute:
+        x: 300
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search 1
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: eb696bf5-9f41-5644-be4f-0ffe43c8b222
+            key: ''
+            type: text
+            value: '{{#1796000000001.body_1#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 90
+      id: '1796000000101'
+      position:
+        x: 600
+        y: 0
+      positionAbsolute:
+        x: 600
+        y: 0
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search 2
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: fde8cc28-5433-51c6-ac67-f59c6f8c5890
+            key: ''
+            type: text
+            value: '{{#1796000000001.body_2#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 90
+      id: '1796000000102'
+      position:
+        x: 600
+        y: 110
+      positionAbsolute:
+        x: 600
+        y: 110
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search 3
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: db83bd4d-9a6b-592c-8b14-d14417f33302
+            key: ''
+            type: text
+            value: '{{#1796000000001.body_3#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 90
+      id: '1796000000103'
+      position:
+        x: 600
+        y: 220
+      positionAbsolute:
+        x: 600
+        y: 220
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search 4
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: c0a544c8-8fa4-5e05-b863-98c2bf4c776a
+            key: ''
+            type: text
+            value: '{{#1796000000001.body_4#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 90
+      id: '1796000000104'
+      position:
+        x: 600
+        y: 330
+      positionAbsolute:
+        x: 600
+        y: 330
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search 5
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: cb146b51-3d04-5539-9531-1389d48d472f
+            key: ''
+            type: text
+            value: '{{#1796000000001.body_5#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 90
+      id: '1796000000105'
+      position:
+        x: 600
+        y: 440
+      positionAbsolute:
+        x: 600
+        y: 440
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search 6
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: 7449c4b5-4190-508d-8b1f-13a119c3763b
+            key: ''
+            type: text
+            value: '{{#1796000000001.body_6#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 90
+      id: '1796000000106'
+      position:
+        x: 600
+        y: 550
+      positionAbsolute:
+        x: 600
+        y: 550
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search 7
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: 9a8ff379-7ebb-5115-b14b-130ecfdbc90e
+            key: ''
+            type: text
+            value: '{{#1796000000001.body_7#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 90
+      id: '1796000000107'
+      position:
+        x: 600
+        y: 660
+      positionAbsolute:
+        x: 600
+        y: 660
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search 8
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: 80fcbdf6-fb80-5660-ac51-fac8868e3cb9
+            key: ''
+            type: text
+            value: '{{#1796000000001.body_8#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+      height: 90
+      id: '1796000000108'
+      position:
+        x: 600
+        y: 770
+      positionAbsolute:
+        x: 600
+        y: 770
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: code
+        title: Collect search results
+        code_language: python3
+        code: "import json\nimport re\n\nPER_SOURCE = 1400\nTOTAL = 60000\n\n\ndef clean(text):\n    text = re.sub(r'!\\[[^\\]]*\\]\\([^)]*\\)', ' ', text or '')\n    text = re.sub(r'\\[([^\\]]*)\\]\\([^)]*\\)', r'\\1', text)\n    text = re.sub(r'https?://\\S+', ' ', text)\n    text = re.sub(r'[#*_>|`]+', ' ', text)\n    return re.sub(r'\\s+', ' ', text).strip()\n\n\ndef main(context: str, r1: str = '', r2: str = '', r3: str = '', r4: str = '', r5: str = '', r6: str = '',\n         r7: str = '', r8: str = '') -> dict:\n    ctx = json.loads(context)\n    roles = ctx.get('roles', [])\n    sources, seen, errors, used = [], set(), [], 0\n    for i, raw in enumerate([r1, r2, r3, r4, r5, r6, r7, r8]):\n        try:\n            data = json.loads(raw or '{}')\n        except ValueError:\n            data = {}\n        if not isinstance(data, dict) or 'results' not in data:\n            errors.append(f'search {i + 1} returned no results')\n            continue\n        for r in data.get('results', []):\n            url = str(r.get('url') or '')\n            if not url or url in seen:\n                continue\n            seen.add(url)\n            body = clean(r.get('content') or '') + ' … ' + clean(r.get('raw_content') or '')\n            text = body[:PER_SOURCE]\n            if len(text) < 80 or used + len(text) > TOTAL:\n                continue\n            used += len(text)\n            sources.append(dict(id=f'S{len(sources) + 1}', role=roles[i] if i < len(roles) else 'other',\n                                url=url, title=clean(r.get('title') or '')[:160], text=text))\n    brief = '\\n\\n'.join(f\"[{s['id']}] ({s['role']}) {s['title']}\\n{s['text']}\" for s in sources)\n    return dict(sources=json.dumps(sources, ensure_ascii=False), brief=brief or '(no search results)',\n                diagnostics=json.dumps(dict(sources=len(sources), errors=errors, chars=used)))\n"
+        variables:
+        - variable: context
+          value_selector:
+          - '1796000000001'
+          - context
+        - variable: r1
+          value_selector:
+          - '1796000000101'
+          - body
+        - variable: r2
+          value_selector:
+          - '1796000000102'
+          - body
+        - variable: r3
+          value_selector:
+          - '1796000000103'
+          - body
+        - variable: r4
+          value_selector:
+          - '1796000000104'
+          - body
+        - variable: r5
+          value_selector:
+          - '1796000000105'
+          - body
+        - variable: r6
+          value_selector:
+          - '1796000000106'
+          - body
+        - variable: r7
+          value_selector:
+          - '1796000000107'
+          - body
+        - variable: r8
+          value_selector:
+          - '1796000000108'
+          - body
+        outputs:
+          sources:
+            type: string
+            children: null
+          brief:
+            type: string
+            children: null
+          diagnostics:
+            type: string
+            children: null
+      height: 90
+      id: '1796000000002'
+      position:
+        x: 900
+        y: 400
+      positionAbsolute:
+        x: 900
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: ''
+        model:
+          completion_params:
+            temperature: 0.4
+            max_tokens: 16000
+          mode: chat
+          name: gpt-4o-mini
+          provider: langgenius/openai/openai
+        prompt_template:
+        - id: ab260f96-1aa1-5ed2-afe4-7748bba33998
+          role: system
+          text: "You are an expert local travel planner writing a polished, ready-to-use trip guide.\nUse ONLY places, events, restaurants and facts found in the numbered web sources. Never invent a place, event, date, venue, price or opening hour. Every item must cite the source id (e.g. \"S4\") of a page that names it.\n\nReturn JSON only, in exactly this shape:\n{\"title\":\"short inviting trip title\",\n \"summary\":\"3-4 warm sentences selling the trip: what makes these days special\",\n \"hero_query\":\"image search for one iconic landmark of the trip, e.g. 'Ruins of St. Paul's Macau'\",\n \"events\":[{\"name\":\"\",\"start\":\"YYYY-MM-DD\",\"end\":\"YYYY-MM-DD\",\"time\":\"e.g. 18:00-22:00 nightly\",\"place\":\"venue\",\"city\":\"\",\"tickets\":\"admission/ticket note from the source, or 'Check with the organiser'\",\"source\":\"S1\"}],\n \"days\":[{\"date\":\"YYYY-MM-DD\",\"city\":\"\",\"theme\":\"one-line theme\",\"photo\":\"the day's most photogenic outdoor landmark, for the photo search, e.g. 'Zhuhai Grand Theatre'\",\n          \"stops\":[{\"time\":\"HH:MM\",\"name\":\"place or event name as written in the source\",\"place\":\"venue / area\",\"kind\":\"attraction|event|food\",\"description\":\"2-3 vivid sentences in your own words: what the traveller sees and does there\",\"source\":\"S1\"}],\n          \"lunch\":{\"name\":\"\",\"note\":\"one line\",\"source\":\"S1\"},\n          \"dinner\":{\"name\":\"\",\"note\":\"one line\",\"source\":\"S1\"}}],\n \"alternatives\":[{\"name\":\"\",\"place\":\"\",\"city\":\"\",\"kind\":\"attraction|food\",\"description\":\"\",\"source\":\"S1\"}],\n \"tips\":[{\"title\":\"Border crossing\",\"text\":\"1-2 practical sentences\",\"source\":\"S1\"}]}\n\nPlanning rules:\n- One entry in \"days\" for every trip date, every day filled: 3-4 stops on full days. On the first day only plan from the given arrival time (often just one relaxed evening stop or dinner).\n- Two cities: one contiguous block per city with a single city switch; put a dated event's city on the days it runs.\n- \"events\": only events whose source gives dates overlapping the trip. Schedule each event as a stop (kind \"event\", same name) on a day it runs, in its city.\n- Sensible times: light festivals, night views, night markets and seafood dinners in the evening (after 18:30); museums, temples and parks in the daytime; nothing before 08:30; leave time for lunch (12:00-13:30) and travel between stops. Avoid a museum's stated closing day.\n- Mix famous sights with local food streets and waterfront walks; match the traveller's interests.\n- Give 6-10 extra \"alternatives\" in both cities, and 4-5 \"tips\" (border crossing, transport, money, weather, etiquette) when sources support them.\nJSON only."
+        - id: 778c3449-ee15-5451-b108-b8b6dc441235
+          role: user
+          text: 'Trip: {{#1796000000001.context#}}
+
+
+            Web sources:
+
+            {{#1796000000002.brief#}}'
+        selected: false
+        title: Plan the whole trip
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: text
+          type: string
+          value: '{}'
+      height: 87
+      id: '1796000000003'
+      position: &id001
+        x: 1200
+        y: 400
+      positionAbsolute: *id001
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: code
+        title: Tidy timings and check places
+        code_language: python3
+        code: "import json\nimport re\nfrom datetime import date, timedelta\n\nNIGHT = re.compile(r'night|evening|after dark|sunset|dusk|illuminat|light festival|light show|light up|lights? on|'\n                   r'projection|neon|bar\\b|cocktail|dinner|seafood street|夜|光影|燈|灯', re.I)\nDAYTIME = re.compile(r'museum|temple|church|gallery|fortress|fort\\b|archway|monastery|wet market|'\n                     r'post office|science center|博物|廟|庙|寺', re.I)\n\n\ndef mins(t):\n    m = re.fullmatch(r'(\\d{1,2}):(\\d{2})', str(t or '').strip())\n    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:\n        return None\n    return int(m.group(1)) * 60 + int(m.group(2))\n\n\ndef hhmm(v):\n    return f'{v // 60:02d}:{v % 60:02d}'\n\n\ndef words(s):\n    return [w for w in re.findall(r'[a-z0-9]+|[一-鿿]', str(s).lower()) if len(w) >= 4 or '一' <= w <= '鿿']\n\n\ndef supported(item, src):\n    \"\"\"The place must be named by the page it cites (loose match: most of its name words appear).\"\"\"\n    s = src.get(str(item.get('source', '')).strip())\n    if not s:\n        return False\n    text = (s['title'] + ' ' + s['text']).lower().replace('’', \"'\")\n    w = words(str(item.get('name', '')).replace('’', \"'\"))\n    return bool(w) and sum(x in text for x in w) / len(w) >= 0.6\n\n\ndef parse(text):\n    text = str(text or '').strip()\n    m = re.search(r'\\{.*\\}', text, re.S)\n    try:\n        return json.loads(m.group(0)) if m else {}\n    except ValueError:\n        return {}\n\n\nWEEKDAYS = {'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3, 'friday': 4, 'saturday': 5, 'sunday': 6}\nCN_DAYS = {'一': 0, '二': 1, '三': 2, '四': 3, '五': 4, '六': 5, '日': 6, '天': 6}\n\n\ndef date_set(phrase):\n    \"\"\"Accept only explicit, supported date expressions. Never infer a year.\"\"\"\n    phrase = phrase.replace('–', '-').replace('—', '-').replace('至', ' to ')\n    found = []\n    range_detected = False\n    # Explicit Chinese ranges may omit the repeated month/year on the end day.\n    pattern = r'(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日?\\s*(?:to|到|-)\\s*(?:(20\\d{2})年\\s*)?(?:(\\d{1,2})月\\s*)?(\\d{1,2})日'\n    for m in re.finditer(pattern,phrase):\n        y,mo,day,ey,em,ed=m.groups()\n        end_month=int(em or mo)\n        end_year=int(ey) if ey else int(y)+(end_month<int(mo))\n        found.extend([date(int(y),int(mo),int(day)),date(end_year,end_month,int(ed))])\n        range_detected=True\n    if not found:\n        # 12月5日至2027年1月10日: start year left out, taken only from the explicit end year (never guessed).\n        for m in re.finditer(r'(?<![\\d年])(\\d{1,2})月\\s*(\\d{1,2})日\\s*(?:to|到|-)\\s*(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日', phrase):\n            mo, day, ey, em, ed = map(int, m.groups())\n            found.extend([date(ey - (em < mo), mo, day), date(ey, em, ed)])\n            range_detected = True\n    # 2026.12.05 - 2027.01.10 (dotted ISO order, both years written).\n    for m in re.finditer(r'\\b(20\\d{2})\\.(\\d{1,2})\\.(\\d{1,2})\\s*-\\s*(20\\d{2})\\.(\\d{1,2})\\.(\\d{1,2})\\b', phrase):\n        y, mo, day, ey, em, ed = map(int, m.groups())\n        found.extend([date(y, mo, day), date(ey, em, ed)])\n        range_detected = True\n    for m in re.finditer(r'\\b(20\\d{2})-(\\d{1,2})-(\\d{1,2})\\b', phrase):\n        found.append(date(*map(int, m.groups())))\n    for m in re.finditer(r'(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日?', phrase):\n        found.append(date(*map(int, m.groups())))\n    months = {name.lower(): i for i, name in enumerate(\n        ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'), 1)}\n    month_pattern = '(' + '|'.join(months) + ')'\n    if not found:\n        # Cross-month / cross-year: December 30, 2026 - January 2, 2027; 30 December 2026 to 2 January 2027;\n        # December 30 - January 2, 2027 (start year inferred only from the explicit end year).\n        mp = month_pattern\n        for m in re.finditer(r'\\b' + mp + r'\\s+(\\d{1,2})(?:,?\\s+(20\\d{2}))?\\s*(?:-|to|through|until)\\s*' + mp + r'\\s+(\\d{1,2}),?\\\
+          s+(20\\d{2})\\b', phrase, re.I):\n            m1, d1, y1, m2, d2, y2 = m.groups()\n            sy = int(y1) if y1 else int(y2) - (months[m2.lower()] < months[m1.lower()])\n            found = [date(sy, months[m1.lower()], int(d1)), date(int(y2), months[m2.lower()], int(d2))]\n            range_detected = True\n        for m in re.finditer(r'\\b(\\d{1,2})\\s+' + mp + r'(?:\\s+(20\\d{2}))?\\s*(?:-|to|through|until)\\s*(\\d{1,2})\\s+' + mp + r'\\s+(20\\d{2})\\b', phrase, re.I):\n            d1, m1, y1, d2, m2, y2 = m.groups()\n            sy = int(y1) if y1 else int(y2) - (months[m2.lower()] < months[m1.lower()])\n            found = [date(sy, months[m1.lower()], int(d1)), date(int(y2), months[m2.lower()], int(d2))]\n            range_detected = True\n    if not found:\n        # 28-29 November 2026, 28 November 2026, November 28-29, 2026.\n        m = re.search(r'\\b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'[, ]+\\s*(20\\d{2})\\b', phrase, re.I)\n        if m:\n            a, b, mon, year = m.groups()\n            found = [date(int(year), months[mon.lower()], int(a))]\n            if b:\n                found.append(date(int(year), months[mon.lower()], int(b)))\n        else:\n            m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?[,]?\\s+(20\\d{2})\\b', phrase, re.I)\n            if m:\n                mon, a, b, year = m.groups()\n                found = [date(int(year), months[mon.lower()], int(a))]\n                if b:\n                    found.append(date(int(year), months[mon.lower()], int(b)))\n    if not found and len(set(re.findall(r'\\b(20\\d{2})\\b', phrase))) == 1:\n        # Year stated once in the same sentence, e.g. \"the 2026 Expo runs from 3 to 5 December\".\n        year = int(re.search(r'\\b(20\\d{2})\\b', phrase).group(1))\n        m = re.search(r'\\b(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\s+' + month_pattern + r'\\b', phrase, re.I) or None\n        if m:\n            a, b, mon = m.groups()\n            found = [date(year, months[mon.lower()], int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n        else:\n            m = re.search(r'\\b' + month_pattern + r'\\s+(\\d{1,2})(?:\\s*(?:-|to)\\s*(\\d{1,2}))?\\b', phrase, re.I)\n            if m:\n                mon, a, b = m.groups()\n                found = [date(year, months[mon.lower()], int(a))] + ([date(year, months[mon.lower()], int(b))] if b else [])\n    found = sorted(set(found))\n    if not found or len(found) > 2:\n        return set()\n    # A two-date list is not a continuous date range.\n    is_range = bool(re.search(r'\\bto\\b|\\bthrough\\b|\\buntil\\b|\\d\\s*-\\s*(?:\\d|[A-Za-z])', phrase, re.I))\n    # ISO hyphens alone must not make \"date and date\" a range.\n    cleaned = re.sub(r'20\\d{2}-\\d{1,2}-\\d{1,2}', 'DATE', phrase)\n    if 'DATE' in cleaned:\n        is_range = bool(re.search(r'DATE\\s*(?:-|to|through|until)\\s*DATE', cleaned, re.I))\n    if len(found) == 2 and (is_range or range_detected):\n        if (found[1] - found[0]).days > 370:\n            return set()\n        return {found[0] + timedelta(days=i) for i in range((found[1] - found[0]).days + 1)}\n    return set(found)\n\ndef time_ranges(phrase):\n    result=[]\n    for a,b in re.findall(r'(?<!\\d)((?:[01]?\\d|2[0-3]):[0-5]\\d)\\s*(?:-|–|—|to|至|~)\\s*((?:[01]?\\d|2[0-3]):[0-5]\\d)',phrase,re.I):\n        result.append((minutes(a.zfill(5)),minutes(b.zfill(5))))\n    pattern=r'(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?\\s*(?:至|到|–|—|-)\\s*(上午|下午|晚上|傍晚|早上)?\\s*(\\d{1,2})[時时](?:\\s*(\\d{1,2})分)?'\n    for period,a,am,end_period,b,bm in re.findall(pattern,phrase):\n        ah,bh=int(a),int(b)\n        if period in ('下午','晚上','傍晚') and ah<12:ah+=12\n        if (end_period or period) in ('下午','晚上','傍晚') and bh<12:bh+=12\n        result.append((ah*60+int(am or 0),bh*60+int(bm or 0)))\n    for a,am_,ap,b,bm_,bp in re.findall(r'(?<!\\d)(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n\
+          \        h1=int(a)%12+(12 if ap.lower().startswith('p') else 0); h2=int(b)%12+(12 if bp.lower().startswith('p') else 0)\n        if (h1*60+int(am_ or 0), h2*60+int(bm_ or 0)) not in result:\n            result.append((h1*60+int(am_ or 0), h2*60+int(bm_ or 0)))\n    for a,ap,b,bp in re.findall(r'\\b(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)\\s*(?:-|–|—|to)\\s*(\\d{1,2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)',phrase,re.I):\n        result.append(((int(a)%12+(12 if ap.lower().startswith('p') else 0))*60,\n                       (int(b)%12+(12 if bp.lower().startswith('p') else 0))*60))\n    # Open public places: the source must say outright that there are no hours (never assumed for a venue).\n    if re.search(r'no opening hours?\\b(?! (?:listed|available|published|given|stated|found|yet))|open 24 hours|open around the clock|24/7|全天(?:候)?開放|全天(?:候)?开放|24小[時时]開放|24小[時时]开放', phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n    return h * 60 + m\n\ndef closed_weekdays(phrase):\n    \"\"\"Weekly closures stated explicitly, e.g. 'Closed on Mondays' or '逢星期一休館'.\"\"\"\n    p, out = str(phrase), set()\n    for m in re.finditer(r'closed\\s+(?:on\\s+|every\\s+)?((?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?(?:\\s*(?:,|and|&)\\s*)?)+)', p, re.I):\n        for d in re.findall(r'(mon|tues|wednes|thurs|fri|satur|sun)day', m.group(1), re.I):\n            out.add(WEEKDAYS[d.lower() + 'day'])\n    for m in re.finditer(r'(mon|tues|wednes|thurs|fri|satur|sun)days?\\s*(?::|-)?\\s*closed', p, re.I):\n        out.add(WEEKDAYS[m.group(1).lower() + 'day'])\n    for m in re.finditer(r'(?:逢|每)?(?:星期|週|周|礼拜|禮拜)([一二三四五六日天])(?:及(?:星期|週|周)?([一二三四五六日天]))?\\s*(?:休館|休馆|閉館|闭馆|休息|關閉|关闭)', p):\n        out.update(CN_DAYS[x] for x in m.groups() if x)\n    return out\n\n\ndef passage(item, src):\n    \"\"\"Keep evidence near the named item to avoid borrowing dates from other events.\"\"\"\n    source = src.get(str(item.get('source', '')).strip(), {})\n    text = source.get('title', '') + ' ' + source.get('text', '')\n    name = str(item.get('name', '')).strip()\n    if not name:\n        return ''\n    matches = list(re.finditer(re.escape(name), text, re.I))\n    if not matches:\n        return ''\n    passages = []\n    for m in matches[:4]:\n        tail = text[m.end():m.end() + 250]\n        tail = re.split(r'(?<=[.!?])\\s+(?=[A-Z])|[;。！？]', tail, maxsplit=1)[0]\n        passages.append(text[m.start():m.end()] + tail)\n    return ' '.join(passages)\n\n\ndef event_evidence(event, src, start, end):\n    source = src.get(str(event.get('source', '')).strip(), {})\n    text = source.get('title', '') + ' ' + source.get('text', '')\n    try:\n        dates = date_set(text)\n        ranges = time_ranges(passage(event, src)) or time_ranges(text)\n    except (ValueError, OverflowError):\n        return None\n    if start not in dates or end not in dates or end < start:\n        return None\n    if not ranges:\n        single = re.search(r'\\b(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm)\\b', text, re.I)\n        if single and 1 <= int(single.group(1)) <= 12:\n            hour = int(single.group(1)) % 12 + (12 if single.group(3).lower() == 'pm' else 0)\n            start_time = hour * 60 + int(single.group(2) or 0)\n            ranges = [(start_time, start_time)]\n    return ranges\n\n\ndef main(plan: str, sources: str, context: str) -> dict:\n    ctx = json.loads(context)\n    src = {s['id']: s for s in json.loads(sources or '[]')}\n    data = parse(plan)\n    days = ctx['days']\n    cities = ctx['cities']\n    first_free = mins(ctx.get('first_day_available_from')) or 9 * 60\n    fixes, dropped = [], []\n\n    # Events: real (cited) and running during the trip.\n    events = []\n    for e in data.get('events', []) or []:\n        try:\n            a, b = date.fromisoformat(e.get('start', '')), date.fromisoformat(e.get('end') or e.get('start', ''))\n        except (TypeError, ValueError):\n\
+          \            dropped.append(f\"event {e.get('name')}: no usable dates\"); continue\n        if not supported(e, src):\n            dropped.append(f\"event {e.get('name')}: not named by its cited source\"); continue\n        if b.isoformat() < days[0] or a.isoformat() > days[-1]:\n            dropped.append(f\"event {e.get('name')}: not running during the trip\"); continue\n        ranges = event_evidence(e, src, a, b)\n        if ranges is None:\n            dropped.append(f\"event {e.get('name')}: dates not supported by the cited passage\")\n            continue\n        e['start'], e['end'] = a.isoformat(), b.isoformat()\n        e['time'] = ''\n        if ranges:\n            start_time, end_time = ranges[0]\n            e['time'] = f'from {hhmm(start_time)}' if start_time == end_time else f'{hhmm(start_time)}-{hhmm(end_time)}'\n        e['window'] = list(ranges[0]) if ranges else []\n        source = src[str(e['source']).strip()]\n        source_text = (source['title'] + ' ' + source['text']).lower()\n        if str(e.get('place') or '').lower() not in source_text:\n            e['place'] = ''\n        if not e.get('tickets') or str(e['tickets']).lower() not in source_text:\n            e['tickets'] = 'Check with the organiser'\n        events.append(e)\n    by_event = {str(e['name']).lower(): e for e in events}\n\n    used, out_days = set(), []\n    plan_days = {d.get('date'): d for d in data.get('days', []) or [] if isinstance(d, dict)}\n    alternatives = [a for a in data.get('alternatives', []) or [] if isinstance(a, dict)]\n    switched = False\n    previous_city = cities[0]\n    for i, d in enumerate(days):\n        pd = plan_days.get(d, {})\n        city = pd.get('city') if pd.get('city') in cities else (cities[0] if i < (len(days) + 1) // 2 or len(cities) == 1 else cities[-1])\n        if i == 0:\n            city = cities[0]\n        transfer = city != previous_city\n        if transfer and switched:\n            city = previous_city\n            transfer = False\n            fixes.append(f'{d}: kept the second city block contiguous')\n        if transfer:\n            switched = True\n        previous_city = city\n        stops = []\n        for s in pd.get('stops', []) or []:\n            if not isinstance(s, dict):\n                continue\n            name = str(s.get('name', '')).strip()\n            key = name.lower()\n            # A multi-night event (a light festival) may be visited on several evenings; places only once.\n            if key in by_event:\n                key = f'{key}|{d}'\n            if not name or key in used:\n                if name:\n                    dropped.append(f'{d} {name}: already in the plan')\n                continue\n            if not supported(s, src):\n                dropped.append(f'{d} {name}: not named by its cited source'); continue\n            if date.fromisoformat(d).weekday() in closed_weekdays(passage(s, src)):\n                dropped.append(f'{d} {name}: source states it is closed')\n                continue\n            ev = by_event.get(name.lower())\n            if s.get('kind') == 'event' or ev:\n                if not ev:\n                    dropped.append(f'{d} {name}: event not in the verified events list'); continue\n                if not ev['start'] <= d <= ev['end'] or (ev.get('city') and ev['city'] != city):\n                    dropped.append(f'{d} {name}: event not running that day'); continue\n                if not ev.get('window'):\n                    dropped.append(f'{d} {name}: event time not supported'); continue\n            stops.append(dict(s, name=name, kind='event' if ev else s.get('kind') or 'attraction'))\n            used.add(key)\n        # Fill thin days from the model's alternatives in the same city.\n        target = 1 if i == 0 and first_free >= 16 * 60 else 3\n        for a in alternatives:\n            if len(stops) >= target:\n                break\n            key = str(a.get('name', '')).strip().lower()\n            closed = date.fromisoformat(d).weekday() in closed_weekdays(passage(a, src))\n        \
+          \    if key and key not in used and a.get('city', city) == city and supported(a, src) and not closed and a.get('kind') != 'event':\n                stops.append(dict(a, time='')); used.add(key)\n                fixes.append(f\"{d}: added {a.get('name')} from alternatives\")\n        # Times: night things in the evening, day places in the day, nothing before 08:30 or before arrival.\n        free_day = [9 * 60 + 30, 13 * 60 + 30, 15 * 60 + 30, 10 * 60 + 30]\n        for s in stops:\n            t = mins(s.get('time'))\n            # Judge by what the place is (name, venue), not by the prose: a description mentioning\n            # \"the evening programme\" or \"neon\" should not push a daytime garden walk to 19:30.\n            blob = f\"{s.get('name')} {s.get('place', '')}\"\n            is_event = s.get('kind') == 'event'   # event times come from the event's own source; keep them\n            night = not is_event and bool(NIGHT.search(blob)) and not DAYTIME.search(str(s.get('name')))\n            day_only = not is_event and bool(DAYTIME.search(str(s.get('name'))))\n            new = t\n            if t is None:\n                new = 19 * 60 + 30 if night else None\n            elif night and t < 17 * 60:\n                new = 19 * 60 + 30\n            elif day_only and (t >= 17 * 60 + 30 or t < 9 * 60):\n                new = None\n            elif t < 8 * 60 + 30:\n                new = 9 * 60\n            if new is None:\n                new = free_day.pop(0) if free_day else 16 * 60\n            if transfer and new < 12 * 60 + 30:\n                new = 12 * 60 + 30\n            if i == 0 and new < first_free:\n                new = max(first_free, 19 * 60 if night else first_free)\n            if new != t:\n                fixes.append(f\"{d} {s['name']}: {s.get('time') or 'no time'} -> {hhmm(new)}\")\n            s['time'] = hhmm(new)\n        stops.sort(key=lambda s: mins(s['time']))\n        scheduled = []\n        for s in stops:\n            t = mins(s['time'])\n            if scheduled:\n                t = max(t, mins(scheduled[-1]['time']) + 75)\n            event = by_event.get(s['name'].lower()) if s.get('kind') == 'event' else None\n            window = event.get('window') if event else None\n            if window:\n                t = max(t, window[0])\n            if t > 22 * 60 or (window and t > window[1]) or (DAYTIME.search(s['name']) and t >= 17 * 60 + 30):\n                dropped.append(f\"{d} {s['name']}: no feasible time\")\n                continue\n            s['time'] = hhmm(t)\n            scheduled.append(s)\n        stops = scheduled\n        if i == 0:\n            late = [s for s in stops if mins(s['time']) >= first_free]\n            for s in stops:\n                if s not in late:\n                    dropped.append(f\"{d} {s['name']}: before arrival\")\n            stops = late\n        meals = {k: pd.get(k) for k in ('lunch', 'dinner') if isinstance(pd.get(k), dict) and supported(pd.get(k), src)}\n        out_days.append(dict(date=d, weekday=ctx['weekdays'][d], city=city, theme=str(pd.get('theme') or f'{city} highlights'),\n                             transfer=transfer, stops=stops, photo=str(pd.get('photo') or ''), **meals))\n\n    tips = [t for t in data.get('tips', []) or [] if isinstance(t, dict) and t.get('text')][:6]\n    itinerary = dict(title=str(data.get('title') or f\"{' & '.join(cities)} in {len(days)} days\"),\n                     summary=str(data.get('summary') or ''), cities=cities, start=days[0], end=days[-1],\n                     days=out_days, events=events, tips=tips)\n\n    # Image searches: a hero image, then each day's headline stop.\n    queries = [str(data.get('hero_query') or f'{cities[0]} skyline landmark')]\n    for d in out_days:\n        # Photograph the day's most picture-friendly sight: an outdoor landmark before a museum or market.\n        sights = [s for s in d['stops'] if s.get('kind') != 'event']\n        head = next((s for s in sights if not re.search(r'museum|market|street|restaurant', s['name'], re.I)),\n                    sights[0]\
+          \ if sights else (d['stops'][0] if d['stops'] else None))\n        name = str(d.get('photo') or '').strip() or (head['name'] if head else f\"{d['city']} landmark\")\n        d['photo_of'] = name\n        queries.append(name if d['city'].lower() in name.lower() else f\"{name} {d['city']}\")\n    jobs = [json.dumps(dict(query=q, search_depth='basic', max_results=3, include_images=True,\n                            include_image_descriptions=True), ensure_ascii=False) for q in queries]\n    out = dict(itinerary=json.dumps(itinerary, ensure_ascii=False),  # after photo_of is set\n               report=json.dumps(dict(fixes=fixes, dropped=dropped), ensure_ascii=False),\n               image_jobs=jobs)\n    return out\n"
+        variables:
+        - variable: plan
+          value_selector:
+          - '1796000000003'
+          - text
+        - variable: sources
+          value_selector:
+          - '1796000000002'
+          - sources
+        - variable: context
+          value_selector:
+          - '1796000000001'
+          - context
+        outputs:
+          itinerary:
+            type: string
+            children: null
+          report:
+            type: string
+            children: null
+          image_jobs:
+            type: array[string]
+            children: null
+      height: 90
+      id: '1796000000004'
+      position:
+        x: 1500
+        y: 400
+      positionAbsolute:
+        x: 1500
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        selected: false
+        type: iteration
+        title: Find and check photos
+        start_node_id: '1796000000501'
+        iterator_selector:
+        - '1796000000004'
+        - image_jobs
+        output_selector:
+        - '1796000000506'
+        - result
+        output_type: array[object]
+        is_parallel: true
+        parallel_nums: 4
+        error_handle_mode: terminated
+        flatten_output: false
+      height: 420
+      id: '1796000000500'
+      position:
+        x: 1800
+        y: 400
+      positionAbsolute:
+        x: 1800
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 1500
+      zIndex: 1
+    - id: '1796000000501'
+      type: custom-iteration-start
+      parentId: '1796000000500'
+      extent: parent
+      draggable: false
+      selectable: false
+      width: 44
+      height: 48
+      zIndex: 1002
+      position:
+        x: 24
+        y: 100
+      positionAbsolute:
+        x: 1824
+        y: 500
+      data:
+        type: iteration-start
+        title: ''
+        desc: ''
+        isInIteration: true
+        iteration_id: '1796000000500'
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Search photo
+        method: post
+        url: https://api.tavily.com/search
+        headers: 'Content-Type:application/json
+
+          Authorization:Bearer {{#env.TAVILY_API_KEY#}}'
+        params: ''
+        body:
+          type: raw-text
+          data:
+          - id: 53151434-1338-5227-88c8-d96d26f607e7
+            key: ''
+            type: text
+            value: '{{#1796000000500.item#}}'
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 10
+          read: 30
+          write: 10
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 1
+          retry_interval: 1000
+          retry_enabled: true
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+        isInIteration: true
+        iteration_id: '1796000000500'
+      height: 90
+      id: '1796000000502'
+      position:
+        x: 120
+        y: 100
+      positionAbsolute:
+        x: 1920
+        y: 500
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+      parentId: '1796000000500'
+      extent: parent
+    - data:
+        desc: ''
+        selected: false
+        type: code
+        title: Select photo candidates
+        code_language: python3
+        code: "import json\nimport re\n\n\ndef main(job: str, index: int, response: str) -> dict:\n    query = json.loads(job)['query']\n    try:\n        images = json.loads(response or '{}').get('images', []) or []\n    except (ValueError, AttributeError):\n        images = []\n    images = [x if isinstance(x, dict) else dict(url=x, description='') for x in images]\n    images = [x for x in images if re.search(r'\\.(?:jpe?g|png|webp)(?:$|[?#])', str(x.get('url', '')), re.I)]\n    words = [w for w in re.findall(r'[a-z]{4,}', query.lower())\n             if w not in ('macau', 'macao', 'zhuhai', 'landmark', 'skyline')]\n\n    def score(image):\n        text = (str(image.get('description', '')) + ' ' + str(image.get('url', ''))).lower()\n        return (sum(w in text for w in words), 'wikimedia.org' not in text)\n\n    if words:\n        images = [image for image in images if score(image)[0] > 0]\n    images.sort(key=score, reverse=True)\n    best = images[0] if images else {}\n    backup = next((x for x in images[1:] if x.get('url') != best.get('url')), {})\n    selected = dict(slot=index + 1, query=query, url=best.get('url', ''),\n                    description=str(best.get('description', ''))[:200],\n                    backup_url=backup.get('url', ''), backup_description=str(backup.get('description', ''))[:200])\n    return dict(selected=json.dumps(selected, ensure_ascii=False),\n                url=selected['url'] or 'https://example.com/no-image',\n                backup=selected['backup_url'] or 'https://example.com/no-image')\n"
+        variables:
+        - variable: job
+          value_selector:
+          - '1796000000500'
+          - item
+        - variable: index
+          value_selector:
+          - '1796000000500'
+          - index
+        - variable: response
+          value_selector:
+          - '1796000000502'
+          - body
+        outputs:
+          selected:
+            type: string
+            children: null
+          url:
+            type: string
+            children: null
+          backup:
+            type: string
+            children: null
+        isInIteration: true
+        iteration_id: '1796000000500'
+      height: 90
+      id: '1796000000503'
+      position:
+        x: 380
+        y: 100
+      positionAbsolute:
+        x: 2180
+        y: 500
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+      parentId: '1796000000500'
+      extent: parent
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Check photo
+        method: get
+        url: '{{#1796000000503.url#}}'
+        headers: 'Range:bytes=0-2047
+
+          Accept:image/*
+
+          User-Agent:{{#env.PHOTO_CHECK_USER_AGENT#}}'
+        params: ''
+        body:
+          type: none
+          data: []
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 5
+          read: 10
+          write: 5
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 0
+          retry_interval: 1000
+          retry_enabled: false
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+        isInIteration: true
+        iteration_id: '1796000000500'
+      height: 90
+      id: '1796000000504'
+      position:
+        x: 640
+        y: 60
+      positionAbsolute:
+        x: 2440
+        y: 460
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+      parentId: '1796000000500'
+      extent: parent
+    - data:
+        desc: ''
+        selected: false
+        type: http-request
+        title: Check backup
+        method: get
+        url: '{{#1796000000503.backup#}}'
+        headers: 'Range:bytes=0-2047
+
+          Accept:image/*
+
+          User-Agent:{{#env.PHOTO_CHECK_USER_AGENT#}}'
+        params: ''
+        body:
+          type: none
+          data: []
+        authorization:
+          config: null
+          type: no-auth
+        ssl_verify: true
+        variables: []
+        timeout:
+          connect: 5
+          read: 10
+          write: 5
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+        retry_config:
+          max_retries: 0
+          retry_interval: 1000
+          retry_enabled: false
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: '{"error":"request_failed"}'
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: {}
+        isInIteration: true
+        iteration_id: '1796000000500'
+      height: 90
+      id: '1796000000505'
+      position:
+        x: 640
+        y: 220
+      positionAbsolute:
+        x: 2440
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+      parentId: '1796000000500'
+      extent: parent
+    - data:
+        desc: ''
+        selected: false
+        type: code
+        title: Choose checked photo
+        code_language: python3
+        code: "import json\n\n\ndef main(selected: str, status: int, headers: dict, backup_status: int, backup_headers: dict) -> dict:\n    photo = json.loads(selected)\n\n    def valid(url, code, response_headers):\n        normalized = {str(k).lower(): str(v).lower() for k, v in (response_headers or {}).items()}\n        return bool(url) and code in (200, 206) and normalized.get('content-type', '').startswith('image/')\n\n    photo['ok'] = valid(photo['url'], status, headers)\n    photo['backup_ok'] = valid(photo['backup_url'], backup_status, backup_headers)\n    photo['status'] = status\n    if not photo['ok'] and photo['backup_ok']:\n        photo['url'] = photo['backup_url']\n        photo['description'] = photo['backup_description']\n        photo['ok'] = True\n    return dict(result=photo)\n"
+        variables:
+        - variable: selected
+          value_selector:
+          - '1796000000503'
+          - selected
+        - variable: status
+          value_selector:
+          - '1796000000504'
+          - status_code
+        - variable: headers
+          value_selector:
+          - '1796000000504'
+          - headers
+        - variable: backup_status
+          value_selector:
+          - '1796000000505'
+          - status_code
+        - variable: backup_headers
+          value_selector:
+          - '1796000000505'
+          - headers
+        outputs:
+          result:
+            type: object
+            children: null
+        isInIteration: true
+        iteration_id: '1796000000500'
+      height: 90
+      id: '1796000000506'
+      position:
+        x: 920
+        y: 100
+      positionAbsolute:
+        x: 2720
+        y: 500
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+      parentId: '1796000000500'
+      extent: parent
+    - data:
+        desc: ''
+        selected: false
+        type: code
+        title: Write the guide
+        code_language: python3
+        code: "import json\nfrom datetime import date\n\nMONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']\n\n\ndef nice(d):\n    x = date.fromisoformat(d)\n    return f'{x.day} {MONTHS[x.month - 1]}'\n\n\ndef esc(s):\n    return str(s or '').replace('|', '/').replace('\\n', ' ').strip()\n\n\ndef part(t):\n    h = int(str(t)[:2])\n    return 'Morning' if h < 12 else 'Afternoon' if h < 17 else 'Evening'\n\n\ndef main(itinerary: str, photos_data: list, sources: str, report: str, diagnostics: str) -> dict:\n    it = json.loads(itinerary)\n    src = {s['id']: s for s in json.loads(sources or '[]')}\n    photos, credits, image_log, used_urls = {}, {}, [], set()\n    for p in photos_data or []:\n        if not p:\n            continue\n        k = p['slot']\n        if p.get('url') in used_urls and p.get('backup_ok') and p.get('backup_url') not in used_urls:\n            p = dict(p, url=p['backup_url'], description=p['backup_description'], ok=True)\n        if p.get('url') in used_urls:\n            p = dict(p, ok=False, backup_ok=False)\n        image_log.append(p)\n        if p.get('ok') or p.get('backup_ok'):\n            photos[k] = p['url']\n            used_urls.add(p['url'])\n            credits[k] = str(p.get('description', '')).strip()\n    cited = []\n\n    def cite(sid):\n        if sid in src and sid not in cited:\n            cited.append(sid)\n\n    days = it['days']\n    L = [f\"# {it['title']}\", '',\n         f\"**{nice(it['start'])} – {nice(it['end'])} {it['end'][:4]} · {' & '.join(it['cities'])} · {len(days)} days**\", '']\n    if 1 in photos:\n        L += [f\"![{' & '.join(it['cities'])}]({photos[1]})\", ''] + ([f\"*Photo: {esc(credits[1])}*\", ''] if credits.get(1) else [])\n    if it.get('summary'):\n        L += [it['summary'], '']\n\n    L += ['## Trip at a glance', '', '| Day | City | Morning | Afternoon | Evening |', '|---|---|---|---|---|']\n    for i, d in enumerate(days, 1):\n        cols = {'Morning': [], 'Afternoon': [], 'Evening': []}\n        for s in d['stops']:\n            cols[part(s['time'])].append(esc(s['name']))\n        L.append(f\"| {d['weekday'][:3]} {nice(d['date'])} | {d['city']} | \" +\n                 ' | '.join(', '.join(cols[c]) or '—' for c in ('Morning', 'Afternoon', 'Evening')) + ' |')\n    L.append('')\n\n    if it.get('events'):\n        L += [\"## This week's events\", '']\n        for e in it['events']:\n            cite(e.get('source'))\n            when = nice(e['start']) if e['start'] == e['end'] else f\"{nice(e['start'])} – {nice(e['end'])}\"\n            bits = [when, e.get('time'), e.get('place'), e.get('city')]\n            L.append(f\"- **{esc(e['name'])}** — {' · '.join(esc(b) for b in bits if b)}\")\n            if e.get('tickets'):\n                L.append(f\"  *Tickets: {esc(e['tickets'])}*\")\n        L.append('')\n\n    for i, d in enumerate(days, 1):\n        L += [f\"## Day {i} · {d['weekday']} {nice(d['date'])} · {d['city']}\", '', f\"*{esc(d['theme'])}*\", '']\n        if d.get('transfer'):\n            L += ['Allow the morning for checkout, the border crossing and luggage. Begin sightseeing after 12:30.', '']\n        if (i + 1) in photos and d['stops']:\n            L += [f\"![{esc(d.get('photo_of') or d['city'])}]({photos[i + 1]})\", ''] + ([f\"*Photo: {esc(credits[i + 1])}*\", ''] if credits.get(i + 1) else [])\n        for s in d['stops']:\n            cite(s.get('source'))\n            tag = ' · Event' if s.get('kind') == 'event' else ''\n            L += [f\"### {s['time']} · {esc(s['name'])}\", '']\n            if s.get('place') and s.get('place') != s['name']:\n                L += [f\"*{esc(s['place'])}{tag}*\", '']\n            elif tag:\n                L += [f\"*{tag[3:]}*\", '']\n            L += [esc(s.get('description')), '']\n        meals = [(lbl, d[k]) for lbl, k in (('Lunch', 'lunch'), ('Dinner', 'dinner')) if d.get(k)]\n        for lbl, m in meals:\n            cite(m.get('source'))\n            L.append(f\"**{lbl}:** {esc(m.get('name'))}\" + (f\" — {esc(m.get('note'))}\"\
+          \ if m.get('note') else ''))\n            L.append('')\n        if not d['stops']:\n            L += ['Arrive, check in and take it easy tonight.', '']\n\n    if it.get('tips'):\n        L += ['## Practical tips', '']\n        for t in it['tips']:\n            cite(t.get('source'))\n            L.append(f\"- **{esc(t.get('title'))}:** {esc(t.get('text'))}\")\n        L.append('')\n\n    if cited:\n        L += ['## Sources', '']\n        for n, sid in enumerate(cited, 1):\n            L.append(f\"{n}. [{esc(src[sid]['title']) or src[sid]['url']}]({src[sid]['url']})\")\n        L.append('')\n\n    rep = json.loads(report or '{}')\n    rep.update(images=image_log, search=json.loads(diagnostics or '{}'),\n               days=len(days), stops=sum(len(d['stops']) for d in days), events=len(it.get('events', [])),\n               empty_days=[d['date'] for d in days if not d['stops']], photos=len(photos))\n    scheduled_events = {s['name'].lower() for d in days for s in d['stops'] if s.get('kind') == 'event'}\n    checks = {\n        'every_day_has_stops': not rep['empty_days'],\n        'daily_stop_count': all(len(d['stops']) >= 3 for d in days[1:] if not d.get('transfer')),\n        'photos': len(photos) == len(days) + 1,\n        'two_scheduled_events': len(scheduled_events) >= 2,\n        'meals': all(d.get('lunch') and d.get('dinner') for d in days),\n        'descriptions': all(s.get('description') for d in days for s in d['stops']),\n        'summary': bool(it.get('summary')),\n        'practical_tips': bool(it.get('tips')),\n    }\n    rep['checks'] = checks\n    rep['complete'] = all(checks.values())\n    return dict(guide='\\n'.join(L), report=json.dumps(rep, ensure_ascii=False, indent=1))\n"
+        variables:
+        - variable: itinerary
+          value_selector:
+          - '1796000000004'
+          - itinerary
+        - variable: photos_data
+          value_selector:
+          - '1796000000500'
+          - output
+        - variable: sources
+          value_selector:
+          - '1796000000002'
+          - sources
+        - variable: report
+          value_selector:
+          - '1796000000004'
+          - report
+        - variable: diagnostics
+          value_selector:
+          - '1796000000002'
+          - diagnostics
+        outputs:
+          guide:
+            type: string
+            children: null
+          report:
+            type: string
+            children: null
+      height: 90
+      id: '1796000000006'
+      position:
+        x: 3400
+        y: 400
+      positionAbsolute:
+        x: 3400
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: ''
+        outputs:
+        - variable: guide
+          value_type: string
+          value_selector:
+          - '1796000000006'
+          - guide
+        - variable: report
+          value_type: string
+          value_selector:
+          - '1796000000006'
+          - report
+        selected: false
+        title: Trip guide
+        type: end
+      height: 140
+      id: '1796000000008'
+      position: &id002
+        x: 4000
+        y: 400
+      positionAbsolute: *id002
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: code
+      id: 1796000000000-source-1796000000001-target
+      source: '1796000000000'
+      sourceHandle: source
+      target: '1796000000001'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: 1796000000001-source-1796000000101-target
+      source: '1796000000001'
+      sourceHandle: source
+      target: '1796000000101'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1796000000101-source-1796000000002-target
+      source: '1796000000101'
+      sourceHandle: source
+      target: '1796000000002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: 1796000000001-source-1796000000102-target
+      source: '1796000000001'
+      sourceHandle: source
+      target: '1796000000102'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1796000000102-source-1796000000002-target
+      source: '1796000000102'
+      sourceHandle: source
+      target: '1796000000002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: 1796000000001-source-1796000000103-target
+      source: '1796000000001'
+      sourceHandle: source
+      target: '1796000000103'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1796000000103-source-1796000000002-target
+      source: '1796000000103'
+      sourceHandle: source
+      target: '1796000000002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: 1796000000001-source-1796000000104-target
+      source: '1796000000001'
+      sourceHandle: source
+      target: '1796000000104'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1796000000104-source-1796000000002-target
+      source: '1796000000104'
+      sourceHandle: source
+      target: '1796000000002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: 1796000000001-source-1796000000105-target
+      source: '1796000000001'
+      sourceHandle: source
+      target: '1796000000105'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1796000000105-source-1796000000002-target
+      source: '1796000000105'
+      sourceHandle: source
+      target: '1796000000002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: 1796000000001-source-1796000000106-target
+      source: '1796000000001'
+      sourceHandle: source
+      target: '1796000000106'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1796000000106-source-1796000000002-target
+      source: '1796000000106'
+      sourceHandle: source
+      target: '1796000000002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: 1796000000001-source-1796000000107-target
+      source: '1796000000001'
+      sourceHandle: source
+      target: '1796000000107'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1796000000107-source-1796000000002-target
+      source: '1796000000107'
+      sourceHandle: source
+      target: '1796000000002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: 1796000000001-source-1796000000108-target
+      source: '1796000000001'
+      sourceHandle: source
+      target: '1796000000108'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: 1796000000108-source-1796000000002-target
+      source: '1796000000108'
+      sourceHandle: source
+      target: '1796000000002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: llm
+      id: 1796000000002-source-1796000000003-target
+      source: '1796000000002'
+      sourceHandle: source
+      target: '1796000000003'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: 1796000000003-source-1796000000004-target
+      source: '1796000000003'
+      sourceHandle: source
+      target: '1796000000004'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: iteration-start
+        targetType: http-request
+        iteration_id: '1796000000500'
+      id: 1796000000501-source-1796000000502-target
+      source: '1796000000501'
+      sourceHandle: source
+      target: '1796000000502'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+        iteration_id: '1796000000500'
+      id: 1796000000502-source-1796000000503-target
+      source: '1796000000502'
+      sourceHandle: source
+      target: '1796000000503'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+        iteration_id: '1796000000500'
+      id: 1796000000503-source-1796000000504-target
+      source: '1796000000503'
+      sourceHandle: source
+      target: '1796000000504'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+        iteration_id: '1796000000500'
+      id: 1796000000503-source-1796000000505-target
+      source: '1796000000503'
+      sourceHandle: source
+      target: '1796000000505'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+        iteration_id: '1796000000500'
+      id: 1796000000504-source-1796000000506-target
+      source: '1796000000504'
+      sourceHandle: source
+      target: '1796000000506'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+        iteration_id: '1796000000500'
+      id: 1796000000505-source-1796000000506-target
+      source: '1796000000505'
+      sourceHandle: source
+      target: '1796000000506'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: iteration
+      id: 1796000000004-source-1796000000500-target
+      source: '1796000000004'
+      sourceHandle: source
+      target: '1796000000500'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: iteration
+        targetType: code
+      id: 1796000000500-source-1796000000006-target
+      source: '1796000000500'
+      sourceHandle: source
+      target: '1796000000006'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: end
+      id: 1796000000006-source-1796000000008-target
+      source: '1796000000006'
+      sourceHandle: source
+      target: '1796000000008'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.6
+  rag_pipeline_variables: []

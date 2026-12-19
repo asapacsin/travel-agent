@@ -1,0 +1,17 @@
+{
+  "inputs": {
+    "city": "Macau, Zhuhai",
+    "start_date": "2026-12-07",
+    "end_date": "2026-12-13",
+    "must_visits": "2nd Summit of the Alliance for R&D on Health Science and Technology for Longevity;澳門國際光影節",
+    "interests": "AI robotics and longevity; Macao Science Center hands-on technology; relaxed culture local food and waterfront walks",
+    "request": "one week trip with AI longevity events and downtime, no need to fill every hour",
+    "client_date": "2026-12-06"
+  },
+  "workflow_sha256": "852bd649d90a0fad3f7ba927e8925d8b06a8466474cca59138d042b44af2eb15",
+  "engine": "actual pinned Graphon engine",
+  "live_http": true,
+  "model_transport": "current assistant via file bridge; NOT gpt-4o-mini",
+  "code_executor": "local subprocess, not Linux Dify sandbox",
+  "dify_server": false
+}

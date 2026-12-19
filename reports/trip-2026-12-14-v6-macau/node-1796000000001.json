@@ -1,0 +1,11 @@
+{
+ "context": "{\"request\": \"Three relaxed days in Macau for heritage, food and the light festival\", \"cities\": [\"Macau\"], \"start\": \"2026-12-14\", \"end\": \"2026-12-16\", \"days\": [\"2026-12-14\", \"2026-12-15\", \"2026-12-16\"], \"weekdays\": {\"2026-12-14\": \"Monday\", \"2026-12-15\": \"Tuesday\", \"2026-12-16\": \"Wednesday\"}, \"interests\": \"heritage, local food, night lights\", \"client_date\": \"2026-12-13\", \"first_day_available_from\": \"09:00\", \"roles\": [\"events\", \"attractions\", \"food\", \"tips\", \"events\"]}",
+ "body_1": "{\"query\": \"Macau events festivals exhibitions concerts 2026-12-14 to 2026-12-16 dates venue tickets\", \"search_depth\": \"advanced\", \"max_results\": 6, \"include_raw_content\": true, \"include_images\": false}",
+ "body_2": "{\"query\": \"Macau top attractions museums temples old streets parks opening hours\", \"search_depth\": \"advanced\", \"max_results\": 6, \"include_raw_content\": true, \"include_images\": false}",
+ "body_3": "{\"query\": \"Macau best local food streets markets restaurants where to eat\", \"search_depth\": \"advanced\", \"max_results\": 6, \"include_raw_content\": true, \"include_images\": false}",
+ "body_4": "{\"query\": \"Macau travel tips transport money weather December 2026\", \"search_depth\": \"advanced\", \"max_results\": 6, \"include_raw_content\": true, \"include_images\": false}",
+ "body_5": "{\"query\": \"Macau night views evening activities light shows night markets\", \"search_depth\": \"advanced\", \"max_results\": 6, \"include_raw_content\": true, \"include_images\": false}",
+ "body_6": "{\"query\": \"Macau events festivals exhibitions concerts 2026-12-14 to 2026-12-16 dates venue tickets\", \"search_depth\": \"advanced\", \"max_results\": 6, \"include_raw_content\": true, \"include_images\": false}",
+ "body_7": "{\"query\": \"Macau top attractions museums temples old streets parks opening hours\", \"search_depth\": \"advanced\", \"max_results\": 6, \"include_raw_content\": true, \"include_images\": false}",
+ "body_8": "{\"query\": \"Macau best local food streets markets restaurants where to eat\", \"search_depth\": \"advanced\", \"max_results\": 6, \"include_raw_content\": true, \"include_images\": false}"
+}

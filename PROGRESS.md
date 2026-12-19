@@ -206,3 +206,32 @@ Read `SPEC.md` first. Use its acceptance criteria as the completion boundary, th
 - Review fixes: "no tickets required" no longer flags a free event as sold out; "no opening hours listed" no longer reads as open 24 hours.
 - Local: test_workflow 89/89, test_spec_cases 30/30, Dec 5 replay complete, Dec 10–16 replay complete. Dify draft not yet updated; L3/L4 not run with this version.
 - Checked 2026-12-11: `web_search_20260318` and `web_fetch_20260318` are both listed in Anthropic's tool reference (web fetch page calls 20260318 its latest version). Model support for web_search_20260318 on claude-sonnet-5-5 not confirmed from the docs.
+
+## 2026-12-13 — Full-graph local simulation, Dec 10–16 (before Dify test)
+- New `experiments/v5.2/run_recorded.py`: every node of `dist/trip-planner-v5.2.yaml` in the local Graphon engine; text searches from recorded Dec 10 Tavily responses (7 exact, 5 nearest recorded query, logged in search-log.json); image search via Wikimedia Commons stand-in; model steps answered by Claude Code through a file bridge (not gpt-4o-mini, not Dify). Output: `reports/trip-2026-12-10-local-sim/` (+ .docx).
+- Bugs found and fixed (tests added): (1) Tavily/Word exports, incl. root `trip-planner-v5.2-word.yaml`, failed at the first node on Dify/Graphon ("Not all output parameters are validated": ask_1..12 undeclared); tests only ran the in-memory graph. (2) An evening event on the late-arrival evening did not count as the day's stop. (3) "from 3pm" not read as a start time, and an unusable hours field rejected the whole event (lost the Dec 12 festival). (4) Duplicates and size-trimmed rejections vanished silently. (5) Late-arrival gap request said "any daytime window" instead of the real evening window.
+- Result: PARTIAL. 18 stops, 16 attractions (Zhuhai 8, Macau 8), 2 current events (12th Come Together Music Festival Dec 12, Light Up Macao Dec 14), Dec 10 empty (no Zhuhai source gives evening hours; both gap rounds returned none), 0/3 photos (Wikimedia 403 without a contact User-Agent; image-check node sends no User-Agent).
+- Open quality issues: attractions described as night/evening (bridge night view, Grand Theater lights, Inner Harbour dinner) placed in the morning; Mount Fortress at 07:00; bridge photos rejected as wrong-city ("Hong Kong" in its name).
+- Tests: test_workflow 93/93, test_spec_cases 30/30; Dec 10–16 replay output unchanged.
+
+## 2026-12-13 — v6 showcase workflow (SPEC v2.0)
+- New `experiments/v6/`: 33-node Dify workflow: start → prepare → 8 Tavily searches → collect → one "Plan the whole trip" LLM call (gpt-4o-mini) → tidy (code: drops places their cited source doesn't name, keeps events on days they run, moves night places to the evening and museums to the day, nothing before 08:30 or before arrival) → 8 photo searches → pick → 8 photo URL checks (User-Agent from env `PHOTO_CHECK_USER_AGENT`) → render (markdown guide with photo credits and sources) → md_to_docx → end (`word_document`, `guide`, `report`). Export: `trip-planner-v6.yml` (root) = `experiments/v6/dist/trip-planner-v6.yml`; both exports pass the DSL inspector.
+- Local run (`run_local.py`, every node in the pinned Graphon engine): text searches = saved Dec 10 Tavily responses chosen by city/topic; photo search = Openverse (Flickr, CC-licensed) stand-in; photo checks live; the one model call answered by Claude Code from the 46 sources via a file bridge. Result: GraphRunSucceededEvent; 7 days, 22 stops, 2 events (12th Come Together Music Festival Sat 12 Dec from 15:00; Light Up Macao 2026 nightly 18:00–22:00 on Dec 13 and 14), 8/8 photos passed; tidy made no fixes and dropped nothing. Output: `reports/trip-2026-12-10-v6/` with guide.md and the Word file (built by `preview_docx.py`, standing in for md_to_docx).
+- Bugs found and fixed during the run: night words in descriptions pushed daytime places to 19:30; a multi-night event on a second evening was silently removed as a duplicate; photo picks repeated the hero image, chose Wikimedia URLs that fail a contact-less User-Agent, and matched the wrong museum (now the plan names each day's photo subject); fewer than 8 image queries on short trips would break the Dify graph.
+- Tests: `experiments/v6/test_v6.py` 5/5.
+- Second, different request (Macau only, Mon 14–Wed 16 Dec, heritage/food/lights), same local setup: GraphRunSucceededEvent, 3 days, 11 stops, Light Up Macao on two evenings (the only current event in the saved Macau sources), photos every day, nothing dropped or moved. Output: `reports/trip-2026-12-14-v6-macau/`.
+- Still open (SPEC §7): one run on Dify with gpt-4o-mini (needs Pascal's Dify account and paid Tavily/OpenAI calls).
+
+## V6 validation and recovery update
+
+The root `trip-planner-v6.yml` and generated export now include event date checks,
+closure checks, a border crossing buffer, backup photo checks and a completion flag
+in the report. Guides support up to seven days. Longer requests return an explicit
+error. The graph has 41 nodes with the backup checks.
+
+The V6 component suite passed 8/8. Both saved cases completed in the local Graphon
+engine with recorded search and model responses and simulated image HTTP checks.
+The seven-day case produced 22 stops and two events. The Macau case produced
+11 stops and one event. Both reports marked the guides incomplete under the
+showcase checklist. Live image HTTP checks timed out in this environment.
+Native Dify import, provider execution and Word export remain unverified.

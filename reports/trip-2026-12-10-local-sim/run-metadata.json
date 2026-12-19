@@ -1,0 +1,23 @@
+{
+ "inputs": {
+  "city": "Macau, Zhuhai",
+  "start_date": "",
+  "end_date": "",
+  "must_visits": "",
+  "interests": "AI technology and longevity when available; current public festivals markets exhibitions; culture local food waterfront walks",
+  "request": "I want a one week trip from now, include real time events over this week for Zhuhai and Macau",
+  "client_date": "2026-12-10",
+  "client_time": "17:25"
+ },
+ "workflow": "trip-planner-v5.2.yaml",
+ "workflow_sha256": "1a36c9dacc8c8755369a26fd595e75325d657b265accdaca63c93770116fb9c7",
+ "engine": "actual pinned Graphon engine, every node of the exported graph",
+ "final_event": "GraphRunPartialSucceededEvent",
+ "text_search": "recorded Tavily responses from Dec 10 runs; unrecorded queries use the nearest recorded query (see search-log.json)",
+ "image_search": "recorded Tavily image response when the exact query was recorded, else Wikimedia Commons search stand-in",
+ "image_url_checks": "live HTTP GET (2 KB range)",
+ "model_transport": "Claude Code assistant via file bridge (answers in *.response.json); NOT gpt-4o-mini, NOT Dify",
+ "code_executor": "local subprocess, not Linux Dify sandbox",
+ "dify_server": false,
+ "word_export": "md_to_docx plugin not run; Word file built from workflow-itinerary.md by build_docx.py"
+}

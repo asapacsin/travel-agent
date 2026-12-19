@@ -216,6 +216,15 @@ def minutes(value):
     return h * 60 + m
 
 
+def start_pattern(hhmm):
+    """Regex for a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM input)."""
+    h, m = map(int, hhmm.split(':'))
+    h12, suffix = (h % 12 or 12), ('p' if h >= 12 else 'a')
+    clock = rf'0?{h}:{m:02d}(?!\d)'
+    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'
+    return rf'(?:{clock}|{ampm}\s*{suffix}\.?\s*m\b\.?)'
+
+
 # Traditional -> simplified mapping for characters that occur in the benchmark identities.
 T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')
 

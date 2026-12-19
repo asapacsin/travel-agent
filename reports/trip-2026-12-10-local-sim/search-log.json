@@ -1,0 +1,77 @@
+[
+ {
+  "query": "Macau AI technology and longevity when available; current public festivals markets exhibitions; culture local food waterfront walks official event calendar 2026-12-10 to 2026-12-16 dates venue admission",
+  "include_images": false,
+  "answered_by": "recorded exact: week-2026-12-10-acceptance#2"
+ },
+ {
+  "query": "Zhuhai public festivals markets exhibitions music 活動 節慶 市集 official event calendar 2026-12-10 to 2026-12-16 dates venue admission",
+  "include_images": false,
+  "answered_by": "recorded exact: week-2026-12-10-acceptance#4"
+ },
+ {
+  "query": "Macau night festival light show winter market 夜間 燈光 official event calendar 2026-12-10 to 2026-12-16 dates venue admission",
+  "include_images": false,
+  "answered_by": "SUBSTITUTE week-2026-12-10-output#11 (Light Up Macao official-dates search)"
+ },
+ {
+  "query": "Zhuhai concerts performances fairs 演出 展覽 official event calendar 2026-12-10 to 2026-12-16 dates venue admission",
+  "include_images": false,
+  "answered_by": "SUBSTITUTE week-2026-12-10-final#10 (Zhuhai official event-calendar search)"
+ },
+ {
+  "query": "Macau official tourism top visitor attractions historic landmarks museums opening hours",
+  "include_images": false,
+  "answered_by": "recorded exact: week-2026-12-10#6"
+ },
+ {
+  "query": "Zhuhai official tourism top visitor attractions historic landmarks museums opening hours",
+  "include_images": false,
+  "answered_by": "recorded exact: week-2026-12-10#4"
+ },
+ {
+  "query": "Macau parks waterfront heritage streets local food markets visitor guide",
+  "include_images": false,
+  "answered_by": "recorded exact: week-2026-12-10#7"
+ },
+ {
+  "query": "Zhuhai parks waterfront heritage streets local food markets visitor guide",
+  "include_images": false,
+  "answered_by": "recorded exact: week-2026-12-10#9"
+ },
+ {
+  "query": "Macau old streets temples villages hidden gems visitor guide activities opening hours",
+  "include_images": false,
+  "answered_by": "SUBSTITUTE week-2026-12-10-final#6 (Macau heritage streets / local food search (other run))"
+ },
+ {
+  "query": "Zhuhai old streets temples villages hidden gems visitor guide activities opening hours",
+  "include_images": false,
+  "answered_by": "SUBSTITUTE week-2026-12-10-output#12 (Zhuhai Doumen Old Street / Jintai Temple / Meixi Archways search)"
+ },
+ {
+  "query": "Macau seasonal festival events official tourism office 2026-12-10 to 2026-12-16",
+  "include_images": false,
+  "answered_by": "SUBSTITUTE week-2026-12-10-final#9 (macaotourism.gov.mo events / winter market / light festival search)"
+ },
+ {
+  "query": "Macau, Zhuhai traffic arrangements road closures border crossing marathon events 2026-12-10 to 2026-12-16",
+  "include_images": false,
+  "answered_by": "recorded exact: week-2026-12-10-acceptance#9"
+ },
+ {
+  "query": "Hong Kong-Zhuhai-Macau Bridge Hong Kong-Zhuhai-Macau Bridge Zhuhai photos",
+  "include_images": true,
+  "answered_by": "Wikimedia Commons stand-in (6 images)"
+ },
+ {
+  "query": "Zhuhai Grand Theater Yeli Island Zhuhai photos",
+  "include_images": true,
+  "answered_by": "Wikimedia Commons stand-in (0 images)"
+ },
+ {
+  "query": "Jintai Temple Jintai Temple Zhuhai photos",
+  "include_images": true,
+  "answered_by": "Wikimedia Commons stand-in (6 images)"
+ }
+]

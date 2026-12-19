@@ -1,0 +1,146 @@
+{
+  "execution_succeeded": true,
+  "requirements_met": true,
+  "coverage_met": false,
+  "visual_target_met": true,
+  "complete": false,
+  "resolved_inputs": {
+    "cities": [
+      "Macau",
+      "Zhuhai"
+    ],
+    "start": "2026-12-07",
+    "end": "2026-12-13",
+    "required_events": [
+      "2nd Summit of the Alliance for R&D on Health Science and Technology for Longevity",
+      "澳門國際光影節"
+    ],
+    "interests": "AI robotics and longevity; Macao Science Center hands-on technology; relaxed culture local food and waterfront walks",
+    "resolution_note": ""
+  },
+  "required_events": {
+    "2nd Summit of the Alliance for R&D on Health Science and Technology for Longevity": true,
+    "澳門國際光影節": true
+  },
+  "required_event_status": {
+    "2nd Summit of the Alliance for R&D on Health Science and Technology for Longevity": {
+      "status": "scheduled",
+      "reasons": []
+    },
+    "澳門國際光影節": {
+      "status": "scheduled",
+      "reasons": []
+    }
+  },
+  "candidates": 15,
+  "scheduled": 15,
+  "events": 2,
+  "stops_by_day": {
+    "2026-12-07": 2,
+    "2026-12-08": 3,
+    "2026-12-09": 2,
+    "2026-12-10": 2,
+    "2026-12-11": 2,
+    "2026-12-12": 2,
+    "2026-12-13": 2
+  },
+  "target_by_day": {
+    "2026-12-07": 3,
+    "2026-12-08": 3,
+    "2026-12-09": 3,
+    "2026-12-10": 2,
+    "2026-12-11": 3,
+    "2026-12-12": 3,
+    "2026-12-13": 3
+  },
+  "target_stops": 20,
+  "target_deviations": [
+    "2026-12-10: target 2 stops instead of 3 because 09:00–12:30 is reserved for the Macau → Zhuhai transfer."
+  ],
+  "days_covered": 7,
+  "cities_covered": [
+    "Macau",
+    "Zhuhai"
+  ],
+  "city_days": {
+    "2026-12-07": "Macau",
+    "2026-12-08": "Macau",
+    "2026-12-09": "Macau",
+    "2026-12-10": "Zhuhai",
+    "2026-12-11": "Zhuhai",
+    "2026-12-12": "Zhuhai",
+    "2026-12-13": "Zhuhai"
+  },
+  "transfer": {
+    "date": "2026-12-10",
+    "from_city": "Macau",
+    "to_city": "Zhuhai",
+    "reserved": "09:00–12:30",
+    "basis": "Planning estimate for hotel check-out, cross-border crossing (e.g. Gongbei–Border Gate or Hengqin port), luggage and check-in; not a verified live travel time. Entry eligibility and permits are not checked."
+  },
+  "transport_advisories": [],
+  "matched_image_urls": 3,
+  "image_checks": [
+    {
+      "candidate_id": "C1",
+      "url": "https://www.usj.edu.mo/wp-content/uploads/2021/09/Day04-202.jpg",
+      "http_status": 206,
+      "content_type": "image/jpeg",
+      "accessible": true
+    },
+    {
+      "candidate_id": "C2",
+      "url": "https://www.gov.mo/en/wp-content/uploads/sites/2/2026/12/p26le3znzg.jpeg",
+      "http_status": 206,
+      "content_type": "image/jpeg",
+      "accessible": true
+    },
+    {
+      "candidate_id": "C5",
+      "url": "https://www.china-roads.fr/wp-content/uploads/2019/04/ruines-st-paul-macao.jpg",
+      "http_status": 206,
+      "content_type": "image/jpeg",
+      "accessible": true
+    }
+  ],
+  "images_dropped": [],
+  "image_accessibility": "HTTP status and Content-Type checked for each selected URL",
+  "image_identity": "candidate name/venue checked against search description; wrong-city and stock descriptions rejected; pixels not verified",
+  "opening_hours_verified": 1,
+  "opening_hours_unverified": [
+    "C1",
+    "C5",
+    "C6",
+    "C7",
+    "C4",
+    "C3",
+    "C11",
+    "C9",
+    "C10",
+    "C8",
+    "C12",
+    "C15",
+    "C13",
+    "C14"
+  ],
+  "description_count": 15,
+  "description_type": "exact source excerpts naming the stop and venue; truth of the web source not independently verified",
+  "date_interpretation": "explicit ISO, Chinese, and English dates independently parsed; ambiguous dates rejected",
+  "source_domains": 13,
+  "rejected": [],
+  "unscheduled": {},
+  "unscheduled_candidate_ids": [],
+  "warnings": [
+    "Days below the stop target (insufficient accepted evidence or capacity): 2026-12-07 (2/3), 2026-12-09 (2/3), 2026-12-11 (2/3), 2026-12-12 (2/3), 2026-12-13 (2/3)"
+  ],
+  "search_diagnostics": {
+    "sources": 63,
+    "errors": [],
+    "retention": {
+      "sources": 63,
+      "selected": 61,
+      "original_chars": 1128870,
+      "kept_chars": 93925
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+ "workflow": "trip-planner-v6-local.yml",
+ "workflow_sha256": "2401ab719824e5fa227f719b1797075b221d9a611d12f4599311ab3a6967d018",
+ "engine": "pinned Graphon engine (Dify graph runtime), every node of the exported graph",
+ "text_search": "saved Tavily responses from the Dec 10 runs, chosen by city and topic (no paid searches)",
+ "photo_search": "Openverse stand-in for Tavily image search",
+ "photo_checks": "live",
+ "model": "file bridge answered by Claude Code (on Dify: gpt-4o-mini)",
+ "final_event": "GraphRunSucceededEvent"
+}

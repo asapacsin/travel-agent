@@ -1,0 +1,408 @@
+{
+ "title": "Lights, Music & Heritage: Zhuhai and Macau in One Week",
+ "summary": "Seven December days across the Pearl River Delta: Zhuhai's palm-lined Lovers' Road and live-tank seafood first, then Macau's UNESCO old town. Saturday brings the 12th Come Together Music Festival, an all-afternoon charity show with seven live bands. In Macau, Light Up Macao 2026 turns the waterfronts into a free open-air gallery of 30 light installations every night from 6pm. Between them come museums on a hilltop fortress, temple incense, Taipa's pastel houses and dinners on the Inner Harbour.",
+ "hero_query": "Ruins of St. Paul's Macau",
+ "events": [
+  {
+   "name": "12th Come Together Music Festival",
+   "start": "2026-12-12",
+   "end": "2026-12-12",
+   "time": "from 15:00",
+   "place": "LETS Livehouse (乐坊LIVEHOUSE), Zhuhai",
+   "city": "Zhuhai",
+   "tickets": "Charity tickets announced by the organiser; 7 live bands, food stalls and family activities",
+   "source": "S3"
+  },
+  {
+   "name": "Light Up Macao 2026",
+   "start": "2026-12-05",
+   "end": "2027-01-10",
+   "time": "18:00-22:00 nightly",
+   "place": "Nam Van, Northern District, NAPE and ZAPE zones; mapping show on the Macao Science Center facade",
+   "city": "Macau",
+   "tickets": "Free admission; some workshops need booking",
+   "source": "S26"
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-12-10",
+   "city": "Zhuhai",
+   "theme": "Arrive and taste the sea",
+   "photo": "Lovers' Road Zhuhai",
+   "stops": [
+    {
+     "time": "19:00",
+     "name": "Lovers' Road",
+     "place": "Zhuhai waterfront promenade",
+     "kind": "attraction",
+     "description": "Stretch your legs on the palm-lined promenade where Zhuhai locals stroll after work. On a clear evening the lights of Macau shimmer across the water, a preview of the week ahead.",
+     "source": "S16"
+    },
+    {
+     "time": "20:15",
+     "name": "Wanzai Seafood Street",
+     "place": "Wanzai, near the Macau border",
+     "kind": "food",
+     "description": "Pick your dinner straight from the tanks at one of more than 120 stalls and have it cooked to order. Steamed grouper, spicy crab and oyster omelette are the local favourites.",
+     "source": "S18"
+    }
+   ],
+   "lunch": null,
+   "dinner": {
+    "name": "Wanzai Seafood Street",
+    "note": "Choose live seafood and have it cooked on the spot",
+    "source": "S18"
+   }
+  },
+  {
+   "date": "2026-12-11",
+   "city": "Zhuhai",
+   "theme": "Museums, palaces and a shell-shaped opera house",
+   "photo": "Zhuhai Opera House",
+   "stops": [
+    {
+     "time": "09:30",
+     "name": "Zhuhai Museum",
+     "place": "88 Haihong Road, Xiangzhou",
+     "kind": "attraction",
+     "description": "Free galleries trace Zhuhai's leap from fishing county to special economic zone, with a strong section on Pearl River maritime culture and a Song-era ceramics display. Reserve online and allow about two hours.",
+     "source": "S8"
+    },
+    {
+     "time": "14:00",
+     "name": "Yuanming New Garden",
+     "place": "Xiangzhou, Zhuhai",
+     "kind": "attraction",
+     "description": "A full-scale recreation of Beijing's Old Summer Palace, with lakes, bridges and Chinese and European-style palaces. On Fridays it stays open until 21:00 for the evening programme.",
+     "source": "S7"
+    },
+    {
+     "time": "17:30",
+     "name": "Zhuhai Grand Theatre",
+     "place": "Yeli Island waterfront",
+     "kind": "attraction",
+     "description": "The 'Sun and Moon Shell' looks like two giant seashells on the shore. It is best seen at sunset, when the shells catch the last golden light.",
+     "source": "S20"
+    }
+   ],
+   "lunch": {
+    "name": "Xiangzhou Old Town Snack Street",
+    "note": "Traditional snack stalls in the heart of the old city",
+    "source": "S18"
+   },
+   "dinner": {
+    "name": "Fisherman's Wharf Restaurant",
+    "note": "Fresh seafood with a sea view, about 150 RMB per person",
+    "source": "S18"
+   }
+  },
+  {
+   "date": "2026-12-12",
+   "city": "Zhuhai",
+   "theme": "Fisher Girl at dawn, rock for the kids by afternoon",
+   "photo": "Zhuhai Fisher Girl",
+   "stops": [
+    {
+     "time": "09:00",
+     "name": "Zhuhai Fisher Girl",
+     "place": "Xianglu Bay, Lovers' Road",
+     "kind": "attraction",
+     "description": "Zhuhai's 8.7-metre granite symbol, a maiden offering a pearl to the sea, is most photogenic in the morning light. Walk the Xianglu Bay stretch with fishing boats and islands on the horizon.",
+     "source": "S22"
+    },
+    {
+     "time": "10:30",
+     "name": "Yeli Island",
+     "place": "Opera-house waterfront",
+     "kind": "attraction",
+     "description": "Follow the shore toward Yeli Island for more island scenery without a boat ticket. It is a relaxed coastal walk with wide views back over the city.",
+     "source": "S21"
+    },
+    {
+     "time": "15:00",
+     "name": "12th Come Together Music Festival",
+     "place": "LETS Livehouse (乐坊LIVEHOUSE), Zhuhai",
+     "kind": "event",
+     "description": "Seven live bands, food from local restaurants, and games and face painting for kids make one long afternoon and evening of music. The volunteer-run festival raises money for school lunches and art and music sessions for local children.",
+     "source": "S3"
+    }
+   ],
+   "lunch": {
+    "name": "Old Town Wonton Shop",
+    "note": "Comforting wonton noodles near Lovers' Road, about 25 RMB",
+    "source": "S18"
+   },
+   "dinner": {
+    "name": "Come Together Music Festival food stalls",
+    "note": "Local restaurants serve food and drink at the festival",
+    "source": "S3"
+   }
+  },
+  {
+   "date": "2026-12-13",
+   "city": "Macau",
+   "theme": "Into the UNESCO old town, then the city lights up",
+   "photo": "Ruins of St. Paul's Macau",
+   "stops": [
+    {
+     "time": "09:30",
+     "name": "Ruins of St. Paul's",
+     "place": "Company of Jesus Square",
+     "kind": "attraction",
+     "description": "The towering stone facade of Macau's most famous landmark is all that remains of the 17th-century Church of Mater Dei. Arrive early for quiet photos, then visit the Museum of Sacred Art and Crypt behind it.",
+     "source": "S34"
+    },
+    {
+     "time": "10:45",
+     "name": "Macao Museum",
+     "place": "Mount Fortress, 112 Praceta do Museu de Macau",
+     "kind": "attraction",
+     "description": "Three floors inside the old Portuguese fortress tell four centuries of Chinese and Portuguese life together, with a special exhibition on the Empress's Luoyang on until February 2027. The cannon-lined walls give panoramic views.",
+     "source": "S33"
+    },
+    {
+     "time": "14:30",
+     "name": "St. Dominic's Church",
+     "place": "St. Dominic's Square, off Senado Square",
+     "kind": "attraction",
+     "description": "A sunny yellow Baroque facade and a bell-tower museum of carved religious statues. Wander on through Senado Square's wave-patterned paving and colonial arcades.",
+     "source": "S35"
+    },
+    {
+     "time": "19:00",
+     "name": "Light Up Macao 2026",
+     "place": "Macao Science Center facade and NAPE",
+     "kind": "event",
+     "description": "Catch the 'Mak Mak' projection-mapping show on the Science Center facade, running every 15 minutes. On weekends Tipsy Glow adds festival cocktails and live music around the Heart Tree.",
+     "source": "S26"
+    }
+   ],
+   "lunch": {
+    "name": "Rua da Felicidade",
+    "note": "Red-shuttered lane of snack shops: beef jerky, almond cookies and egg tarts",
+    "source": "S42"
+   },
+   "dinner": {
+    "name": "Ya Xin Burmese Restaurant",
+    "note": "The name everyone gives in the Three Lamps district",
+    "source": "S39"
+   }
+  },
+  {
+   "date": "2026-12-14",
+   "city": "Macau",
+   "theme": "Temples, sea history and lasers over Barra",
+   "photo": "A-Ma Temple Macau",
+   "stops": [
+    {
+     "time": "09:00",
+     "name": "A-Ma Temple",
+     "place": "Barra Square",
+     "kind": "attraction",
+     "description": "Macau's oldest temple honours the sea goddess who gave the city its name. Incense coils hang over hillside shrines and are at their most atmospheric in the morning.",
+     "source": "S35"
+    },
+    {
+     "time": "10:30",
+     "name": "Macau Maritime Museum",
+     "place": "Calçada da Barra",
+     "kind": "attraction",
+     "description": "Just across from A-Ma Temple, ship models and nautical displays tell Macau's seafaring story. Unlike most museums it opens on Mondays, and tickets cost only MOP 10.",
+     "source": "S29"
+    },
+    {
+     "time": "14:30",
+     "name": "Guia Fortress",
+     "place": "Guia Hill",
+     "kind": "attraction",
+     "description": "Climb to Macau's highest point for the fortress, its frescoed chapel and China's first modern lighthouse. All three are part of the UNESCO Historic Centre.",
+     "source": "S35"
+    },
+    {
+     "time": "19:00",
+     "name": "Light Up Macao 2026",
+     "place": "Barra District and Nam Van waterfront",
+     "kind": "event",
+     "description": "Tonight explore the other zones: the Spanish-made 'Bloobs' laser show over Barra and the Mr. Bubbles characters along the Nam Van promenade. Both run nightly from 18:00 to 22:00.",
+     "source": "S26"
+    }
+   ],
+   "lunch": {
+    "name": "Historic Inner Harbour Noodle and Dim Sum Streets",
+    "note": "Old-school dim sum: shrimp dumplings and clay-pot fish noodle soup",
+    "source": "S37"
+   },
+   "dinner": {
+    "name": "Hebian Xin Street",
+    "note": "Inner Harbour night food street: curry crab and pork chop buns for under 100 MOP",
+    "source": "S40"
+   }
+  },
+  {
+   "date": "2026-12-15",
+   "city": "Macau",
+   "theme": "Taipa's pastel lanes and Coloane's quiet shore",
+   "photo": "Taipa Houses Museum",
+   "stops": [
+    {
+     "time": "10:00",
+     "name": "Taipa Houses Museum",
+     "place": "Avenida da Praia, Taipa",
+     "kind": "attraction",
+     "description": "Five pastel-green Portuguese houses from 1921 show how Macanese families once lived. It is the most photographed row in Macau.",
+     "source": "S29"
+    },
+    {
+     "time": "11:30",
+     "name": "Taipa Village",
+     "place": "Taipa",
+     "kind": "attraction",
+     "description": "Narrow lanes of low-rise townhouses, small temples and bakeries, with the Cotai skyline rising behind. Taipa Village is made for slow wandering.",
+     "source": "S42"
+    },
+    {
+     "time": "14:30",
+     "name": "Coloane Village",
+     "place": "Coloane",
+     "kind": "attraction",
+     "description": "Macau's southern tip still feels like a quiet fishing settlement, with a waterfront square and small churches. It is a peaceful contrast to the neon.",
+     "source": "S42"
+    }
+   ],
+   "lunch": {
+    "name": "Rua do Cunha",
+    "note": "Pedestrian street of serradura, pork chop buns and egg tarts",
+    "source": "S43"
+   },
+   "dinner": {
+    "name": "Ribeira dai pai dong hotpot",
+    "note": "Open-air winter hotpot stalls on the Inner Harbour, open past midnight",
+    "source": "S39"
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "city": "Macau",
+   "theme": "Markets, memorials and art before heading home",
+   "photo": "Senado Square Macau",
+   "stops": [
+    {
+     "time": "08:30",
+     "name": "Red Market",
+     "place": "Mercado Almirante Lacerda",
+     "kind": "attraction",
+     "description": "A 1936 Art Deco red-brick market where locals shop early for the best fish. It is a working market, so come before it winds down around 1pm.",
+     "source": "S44"
+    },
+    {
+     "time": "10:00",
+     "name": "Lin Zexu Memorial Museum of Macao",
+     "place": "Avenida de Almirante Lacerda, by Lin Fung Temple",
+     "kind": "attraction",
+     "description": "A small museum next to the Lin Fung Temple about the Qing official famous for his stand against the opium trade. Admission is 5 patacas.",
+     "source": "S32"
+    },
+    {
+     "time": "14:00",
+     "name": "Macao Museum of Art",
+     "place": "Av. Xian Xing Hai, NAPE",
+     "kind": "attraction",
+     "description": "A calm finale of Chinese painting, calligraphy and changing exhibitions, open until 19:00. It is a good final stop before the border.",
+     "source": "S32"
+    }
+   ],
+   "lunch": {
+    "name": "Lung Wah tea house",
+    "note": "Classic Three Lamps dim sum",
+    "source": "S39"
+   },
+   "dinner": null
+  }
+ ],
+ "alternatives": [
+  {
+   "name": "Macao Grand Prix Museum",
+   "place": "Rua Luís Gonzaga Gomes",
+   "city": "Macau",
+   "kind": "attraction",
+   "description": "Racing cars and motorbikes from the city's famous street race; open 10:00-18:00, closed Tuesdays.",
+   "source": "S32"
+  },
+  {
+   "name": "Museum of Sacred Art and Crypt",
+   "place": "Ruins of St. Paul's",
+   "city": "Macau",
+   "kind": "attraction",
+   "description": "Free religious art and the crypt beneath the famous facade.",
+   "source": "S32"
+  },
+  {
+   "name": "Doumen Old Street",
+   "place": "Doumen District",
+   "city": "Zhuhai",
+   "kind": "attraction",
+   "description": "Grey-brick arcades and carved windows with Lingnan snacks such as Doumen zongzi.",
+   "source": "S20"
+  },
+  {
+   "name": "Mangzhou Wetland Park",
+   "place": "Zhuhai",
+   "city": "Zhuhai",
+   "kind": "attraction",
+   "description": "Green wetland park for a calm walk.",
+   "source": "S14"
+  },
+  {
+   "name": "Qi'ao Mangrove Forest Wetland Park",
+   "place": "Qi'ao Island",
+   "city": "Zhuhai",
+   "kind": "attraction",
+   "description": "Mangrove boardwalks on Qi'ao Island.",
+   "source": "S14"
+  },
+  {
+   "name": "Macau Tower",
+   "place": "Macau Peninsula",
+   "city": "Macau",
+   "kind": "attraction",
+   "description": "Skyline and Pearl River Delta views from the top.",
+   "source": "S35"
+  },
+  {
+   "name": "Senado Square",
+   "place": "Historic Centre",
+   "city": "Macau",
+   "kind": "attraction",
+   "description": "The UNESCO heart of Macau, lively by day and by night.",
+   "source": "S43"
+  }
+ ],
+ "tips": [
+  {
+   "title": "Book Zhuhai Museum",
+   "text": "Entry is free but needs an online reservation through the museum's official channel. It is closed on Mondays.",
+   "source": "S9"
+  },
+  {
+   "title": "Mind Macau's Monday closures",
+   "text": "The Macao Museum and Museum of Art close on Mondays and the Maritime Museum on Tuesdays, so this plan puts each on an open day.",
+   "source": "S31"
+  },
+  {
+   "title": "Light Up Macao is free",
+   "text": "Installations glow 18:00-22:00 every night; the last Science Center mapping show starts at 21:45.",
+   "source": "S26"
+  },
+  {
+   "title": "Eat like a local",
+   "text": "Macau lunches run 12:30-14:00, and Portuguese set lunches are better value than dinner. Pork chop buns and egg tarts are freshest before 1pm.",
+   "source": "S44"
+  },
+  {
+   "title": "Bridge traffic notice",
+   "text": "Temporary traffic arrangements are in place on the Hong Kong-Zhuhai-Macao Bridge from 10 December; check before crossing.",
+   "source": "S45"
+  }
+ ]
+}

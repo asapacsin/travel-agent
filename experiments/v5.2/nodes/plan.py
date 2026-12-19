@@ -48,7 +48,8 @@ def check_schedule(days, city_days, target_by_day, transfer_day, today, first_av
         group = sorted((c for c in scheduled if c['visit_date'] == d), key=lambda c: c['visit_time'])
         late_event = target_by_day[d] <= 1 and any(c['kind'] == 'event' for c in group)
         need_attr = 0 if late_event else per_day[d] - sum(c['kind'] != 'event' for c in group)
-        need_stops = target_by_day[d] - sum(not c.get('evening') for c in group)
+        # Evening events are extras on a normal day; on a late-arrival evening (target 1) they are the day's stop.
+        need_stops = target_by_day[d] - sum(not c.get('evening') or late_event for c in group)
         for c in group:
             a = minutes(c['visit_time']); b = a + c['duration_minutes']
             if a < c['window_start'] or b > c['window_end']:
@@ -76,6 +77,9 @@ def check_schedule(days, city_days, target_by_day, transfer_day, today, first_av
                 t = max(t, y + g)
             if 18*60 - t >= 90:
                 spans.append(f'{t//60:02}:{t%60:02}-18:00')
+            elif d == today and not spans and 22*60 - t >= 60:
+                # Late arrival: only the evening is left, and only a place whose source states evening hours can use it.
+                spans.append(f'{t//60:02}:{t%60:02}-22:00 (evening only; the source must state hours covering it)')
             requests.append(f"{d} in {city_days[d]}: needs {need} more attraction(s) open during {', '.join(spans) or 'any daytime window'}")
     for x in cities:
         have = sum(c['city'] == x and c['kind'] != 'event' for c in scheduled)
@@ -216,13 +220,14 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             window_start, window_end, hours_verified = 9*60, 18*60, False
             start_only = ''
             if kind == 'event' and op and not cl and minutes(op) is not None and te and norm(te) in corpus \
-                    and re.search(r'(?:lights? on|starts?|begins?|from|opens?)\s*(?:at|from)?\s*' + re.escape(op.lstrip('0') if op[0] == '0' else op), te, re.I):
-                # Source gives only a start ("Lights on at 18:00"): schedule from it; end time stays "not stated".
+                    and re.search(r'(?:lights? on|starts?|begins?|from|opens?)\s*(?:at|from)?\s*' + start_pattern(op), te, re.I):
+                # Source gives only a start ("Lights on at 18:00", "from 3pm"): schedule from it; end time stays "not stated".
                 window_start, window_end, hours_verified, start_only = minutes(op), min(minutes(op) + 240, 23*60+59), True, op
             elif op or cl:
                 if minutes(op) is None or minutes(cl) is None or minutes(cl) <= minutes(op):
-                    raise ValueError('invalid opening window')
-                if te and norm(te) in corpus and (minutes(op), minutes(cl)) in time_ranges(te):
+                    # Unusable hours field: keep the stop with hours unverified instead of losing the whole place.
+                    c['opening_time'] = c['closing_time'] = ''
+                elif te and norm(te) in corpus and (minutes(op), minutes(cl)) in time_ranges(te):
                     window_start, window_end, hours_verified = minutes(op), minutes(cl), True
                 else:
                     # Hours not provable from the source: keep the stop, mark hours unverified.
@@ -240,7 +245,7 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             # One place under several names must not inflate coverage.
             keys = {'name:' + norm_id(name).strip()} | ({'venue:' + norm_id(venue).strip()} if kind == 'attraction' else set())
             if keys & seen:
-                continue
+                raise ValueError('same name or venue as a place already accepted')
             seen |= keys
             try:
                 duration = max(30, min(int(c.get('duration_minutes', 75)), 240))
@@ -389,10 +394,13 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
             if c.get(k) == c['evidence']:
                 c[k] = '(same as evidence)'
     out = {'plan': json.dumps(plan, ensure_ascii=False)}
-    dropped = []
+    # Every place proposed or rejected, taken before any size trimming, so the gap-filling model never repeats one.
+    all_names = [c['name'] for c in candidates] + [r['name'] for r in rejected]
+    dropped, omitted = [], 0
     while len(out['plan']) > 70000 and (rejected or candidates):
         if rejected:
             rejected.pop()
+            omitted += 1
         else:
             victims = [c for c in candidates if not c['required_event'] and c['id'] not in {x['id'] for x in scheduled}] or                       [c for c in candidates if not c['required_event']] or candidates
             drop = victims[-1]
@@ -403,10 +411,13 @@ def main(text: str, sources: str, context: str, diagnostics: str = '{}', sources
         out['plan'] = json.dumps(plan, ensure_ascii=False)
     if dropped:
         warnings.append('Output size limit: dropped candidate(s) ' + ', '.join(dropped))
+    if omitted:
+        warnings.append(f'Output size limit: {omitted} rejection record(s) omitted from this report')
+    if dropped or omitted:
         out['plan'] = json.dumps(plan, ensure_ascii=False)
     # For the gap-filling model: what code found missing, and every place already proposed (never repeat them).
     out['gaps'] = '\n'.join(check['requests']) if check['requests'] else 'none'
-    out['names'] = '\n'.join('- ' + n for n in dict.fromkeys([c['name'] for c in candidates] + [r['name'] for r in rejected])) or '(none)'
+    out['names'] = '\n'.join('- ' + n for n in dict.fromkeys(all_names)) or '(none)'
     for i in range(3):
         c = targets[i] if i < len(targets) else None
         out[f'body_{i+1}'] = json.dumps(dict(query=(f"{c['name']} {c['venue']} {c['city']} photos" if c else 'No eligible itinerary photo target'),

@@ -205,16 +205,6 @@
     "error": null
   },
   {
-    "event": "GraphEdgeTakenEvent",
-    "node_id": null,
-    "error": null
-  },
-  {
-    "event": "NodeRunSucceededEvent",
-    "node_id": "1795700000045",
-    "error": null
-  },
-  {
     "event": "NodeRunStartedEvent",
     "node_id": "1795700000046",
     "error": null
@@ -227,6 +217,16 @@
   {
     "event": "NodeRunSucceededEvent",
     "node_id": "1795700000046",
+    "error": null
+  },
+  {
+    "event": "GraphEdgeTakenEvent",
+    "node_id": null,
+    "error": null
+  },
+  {
+    "event": "NodeRunSucceededEvent",
+    "node_id": "1795700000045",
     "error": null
   },
   {

@@ -1,0 +1,64 @@
+{
+ "fixes": [],
+ "dropped": [],
+ "images": [
+  {
+   "slot": 1,
+   "url": "https://live.staticflickr.com/4129/5171289105_c6c1d2914a_b.jpg",
+   "status": 200,
+   "ok": true
+  },
+  {
+   "slot": 2,
+   "url": "https://live.staticflickr.com/587/32704699052_16cb1dcc56_b.jpg",
+   "status": 200,
+   "ok": true
+  },
+  {
+   "slot": 3,
+   "url": "https://live.staticflickr.com/4088/34908084593_8702cb5b84_b.jpg",
+   "status": 200,
+   "ok": true
+  },
+  {
+   "slot": 4,
+   "url": "https://live.staticflickr.com/2850/11167375766_6b4bc2bb07_b.jpg",
+   "status": 200,
+   "ok": true
+  },
+  {
+   "slot": 5,
+   "url": "https://live.staticflickr.com/3308/3511798476_8355753bb0_b.jpg",
+   "status": 200,
+   "ok": true
+  },
+  {
+   "slot": 6,
+   "url": "https://live.staticflickr.com/4129/4993291754_08cdf397c6_b.jpg",
+   "status": 200,
+   "ok": true
+  },
+  {
+   "slot": 7,
+   "url": "https://live.staticflickr.com/7269/7607531668_d8ba25e6ea_b.jpg",
+   "status": 200,
+   "ok": true
+  },
+  {
+   "slot": 8,
+   "url": "https://live.staticflickr.com/4094/4756646499_339278638d_b.jpg",
+   "status": 200,
+   "ok": true
+  }
+ ],
+ "search": {
+  "sources": 22,
+  "errors": [],
+  "chars": 30800
+ },
+ "days": 3,
+ "stops": 11,
+ "events": 1,
+ "empty_days": [],
+ "photos": 8
+}

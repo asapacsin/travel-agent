@@ -1,0 +1,134 @@
+{
+  "execution_succeeded": true,
+  "requirements_met": true,
+  "coverage_met": false,
+  "visual_target_met": false,
+  "complete": false,
+  "resolved_inputs": {
+    "cities": [
+      "Zhuhai",
+      "Macau"
+    ],
+    "start": "2026-12-10",
+    "end": "2026-12-16",
+    "required_events": [
+      "中国航展",
+      "澳門國際光影節"
+    ],
+    "interests": "AI robotics technology and longevity; 中国航展公众日12月11日至13日; Macau暖冬市集妈阁站12月13日; science local food relaxed walks",
+    "resolution_note": ""
+  },
+  "required_events": {
+    "中国航展": true,
+    "澳門國際光影節": true
+  },
+  "required_event_status": {
+    "中国航展": {
+      "status": "scheduled",
+      "reasons": []
+    },
+    "澳門國際光影節": {
+      "status": "scheduled",
+      "reasons": []
+    }
+  },
+  "candidates": 10,
+  "scheduled": 10,
+  "events": 2,
+  "stops_by_day": {
+    "2026-12-10": 1,
+    "2026-12-11": 1,
+    "2026-12-12": 2,
+    "2026-12-13": 1,
+    "2026-12-14": 1,
+    "2026-12-15": 2,
+    "2026-12-16": 2
+  },
+  "target_by_day": {
+    "2026-12-10": 3,
+    "2026-12-11": 3,
+    "2026-12-12": 3,
+    "2026-12-13": 2,
+    "2026-12-14": 3,
+    "2026-12-15": 3,
+    "2026-12-16": 3
+  },
+  "target_stops": 20,
+  "target_deviations": [
+    "2026-12-13: target 2 stops instead of 3 because 09:00–12:30 is reserved for the Zhuhai → Macau transfer."
+  ],
+  "days_covered": 7,
+  "cities_covered": [
+    "Macau",
+    "Zhuhai"
+  ],
+  "city_days": {
+    "2026-12-10": "Zhuhai",
+    "2026-12-11": "Zhuhai",
+    "2026-12-12": "Zhuhai",
+    "2026-12-13": "Macau",
+    "2026-12-14": "Macau",
+    "2026-12-15": "Macau",
+    "2026-12-16": "Macau"
+  },
+  "transfer": {
+    "date": "2026-12-13",
+    "from_city": "Zhuhai",
+    "to_city": "Macau",
+    "reserved": "09:00–12:30",
+    "basis": "Planning estimate for hotel check-out, cross-border crossing (e.g. Gongbei–Border Gate or Hengqin port), luggage and check-in; not a verified live travel time. Entry eligibility and permits are not checked."
+  },
+  "transport_advisories": [],
+  "matched_image_urls": 1,
+  "image_checks": [
+    {
+      "candidate_id": "C2",
+      "url": "https://ak-d.tripcdn.com/images/1mi5g224x9bhe0ps6952E.jpg?proc=source/trip",
+      "http_status": 206,
+      "content_type": "image/jpeg",
+      "accessible": true
+    }
+  ],
+  "images_dropped": [
+    {
+      "candidate_id": "C4",
+      "url": "https://intotravelchina.com/upload/1/article/1768198886162.webp",
+      "reason": "generic/stock imagery"
+    }
+  ],
+  "image_accessibility": "HTTP status and Content-Type checked for each selected URL",
+  "image_identity": "candidate name/venue checked against search description; wrong-city and stock descriptions rejected; pixels not verified",
+  "opening_hours_verified": 1,
+  "opening_hours_unverified": [
+    "C4",
+    "C1",
+    "C3",
+    "C5",
+    "C10",
+    "C7",
+    "C8",
+    "C6",
+    "C9"
+  ],
+  "description_count": 10,
+  "description_type": "exact source excerpts naming the stop and venue; truth of the web source not independently verified",
+  "date_interpretation": "explicit ISO, Chinese, and English dates independently parsed; ambiguous dates rejected",
+  "source_domains": 8,
+  "rejected": [],
+  "unscheduled": {},
+  "unscheduled_candidate_ids": [],
+  "warnings": [
+    "Days below the stop target (insufficient accepted evidence or capacity): 2026-12-10 (1/3), 2026-12-11 (1/3), 2026-12-12 (2/3), 2026-12-13 (1/2), 2026-12-14 (1/3), 2026-12-15 (2/3), 2026-12-16 (2/3)",
+    "Image target not met: 1 accessible, candidate-specific reference image(s) of 3."
+  ],
+  "search_diagnostics": {
+    "sources": 66,
+    "errors": [],
+    "retention": {
+      "sources": 66,
+      "selected": 62,
+      "original_chars": 942782,
+      "kept_chars": 96358
+    }
+  }
+}

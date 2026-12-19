@@ -1,0 +1,17 @@
+{
+  "inputs": {
+    "city": "Zhuhai, Macau",
+    "start_date": "2026-12-10",
+    "end_date": "2026-12-16",
+    "must_visits": "中国航展;澳門國際光影節",
+    "interests": "AI robotics technology and longevity; 中国航展公众日12月11日至13日; Macau暖冬市集妈阁站12月13日; science local food relaxed walks",
+    "request": "one week starting today, relaxed pace with events actually running in the trip dates",
+    "client_date": "2026-12-10"
+  },
+  "workflow_sha256": "bad6921ef4bd40b0cf54b40f9f00518d3f5dad5b87c1be07f93b21d1cabffe9a",
+  "engine": "actual pinned Graphon engine",
+  "live_http": true,
+  "model_transport": "current assistant via file bridge; NOT gpt-4o-mini",
+  "code_executor": "local subprocess, not Linux Dify sandbox",
+  "dify_server": false
+}

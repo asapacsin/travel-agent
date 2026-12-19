@@ -1,0 +1,82 @@
+[
+ {
+  "query": "Macau top attractions museums temples old streets parks opening hours",
+  "kind": "text",
+  "answered_by": "saved Tavily response week-2026-12-10#6"
+ },
+ {
+  "query": "Macau events festivals exhibitions concerts 2026-12-14 to 2026-12-16 dates venue tickets",
+  "kind": "text",
+  "answered_by": "saved Tavily response week-2026-12-10-output#11"
+ },
+ {
+  "query": "Macau best local food streets markets restaurants where to eat",
+  "kind": "text",
+  "answered_by": "saved Tavily response week-2026-12-10#7"
+ },
+ {
+  "query": "Macau travel tips transport money weather December 2026",
+  "kind": "text",
+  "answered_by": "no saved response: empty"
+ },
+ {
+  "query": "Macau night views evening activities light shows night markets",
+  "kind": "text",
+  "answered_by": "no saved response: empty"
+ },
+ {
+  "query": "Macau events festivals exhibitions concerts 2026-12-14 to 2026-12-16 dates venue tickets",
+  "kind": "text",
+  "answered_by": "saved Tavily response week-2026-12-10-output#11"
+ },
+ {
+  "query": "Macau top attractions museums temples old streets parks opening hours",
+  "kind": "text",
+  "answered_by": "saved Tavily response week-2026-12-10#6"
+ },
+ {
+  "query": "Macau best local food streets markets restaurants where to eat",
+  "kind": "text",
+  "answered_by": "saved Tavily response week-2026-12-10#7"
+ },
+ {
+  "query": "A-Ma Temple Macau",
+  "kind": "photos",
+  "answered_by": "Openverse (6 photos)"
+ },
+ {
+  "query": "Ruins of St. Paul's Macau",
+  "kind": "photos",
+  "answered_by": "Openverse (6 photos)"
+ },
+ {
+  "query": "A-Ma Temple Macau",
+  "kind": "photos",
+  "answered_by": "Openverse (6 photos)"
+ },
+ {
+  "query": "Senado Square Macau",
+  "kind": "photos",
+  "answered_by": "Openverse (6 photos)"
+ },
+ {
+  "query": "Taipa Houses Museum Macau",
+  "kind": "photos",
+  "answered_by": "Openverse (6 photos)"
+ },
+ {
+  "query": "A-Ma Temple Macau",
+  "kind": "photos",
+  "answered_by": "Openverse (6 photos)"
+ },
+ {
+  "query": "Senado Square Macau",
+  "kind": "photos",
+  "answered_by": "Openverse (6 photos)"
+ },
+ {
+  "query": "Taipa Houses Museum Macau",
+  "kind": "photos",
+  "answered_by": "Openverse (6 photos)"
+ }
+]

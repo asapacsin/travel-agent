@@ -1010,28 +1010,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -1652,28 +1658,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -2115,28 +2127,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -2225,32 +2243,38 @@ workflow:
           \ == d), key=lambda c: c['visit_time'])\n        late_event = target_by_day[d]\
           \ <= 1 and any(c['kind'] == 'event' for c in group)\n        need_attr =\
           \ 0 if late_event else per_day[d] - sum(c['kind'] != 'event' for c in group)\n\
-          \        need_stops = target_by_day[d] - sum(not c.get('evening') for c\
-          \ in group)\n        for c in group:\n            a = minutes(c['visit_time']);\
-          \ b = a + c['duration_minutes']\n            if a < c['window_start'] or\
-          \ b > c['window_end']:\n                failures.append(f\"{d} {c['name']}:\
-          \ {c['visit_time']} outside its opening window\")\n            if c.get('evening')\
-          \ and a < 17*60:\n                failures.append(f\"{d} {c['name']}: evening\
-          \ event placed in daytime\")\n            if d == today and a < first_available:\n\
-          \                failures.append(f\"{d} {c['name']}: before arrival\")\n\
-          \            if any(a < y and x < b for x, y in MEALS) and c['kind'] !=\
-          \ 'event':\n                failures.append(f\"{d} {c['name']}: overlaps\
-          \ a meal break\")\n            if d == transfer_day and a < TRANSFER[1]:\n\
-          \                failures.append(f\"{d} {c['name']}: inside the border-transfer\
-          \ allowance\")\n        for x, y in zip(group, group[1:]):\n           \
-          \ if minutes(x['visit_time']) + x['duration_minutes'] + GAP > minutes(y['visit_time']):\n\
-          \                failures.append(f\"{d}: {x['name']} and {y['name']} overlap\
-          \ or leave no travel gap\")\n        need = max(need_attr, need_stops)\n\
-          \        if need > 0:\n            failures.append(f\"{d} {city_days[d]}:\
-          \ {target_by_day[d] - need_stops}/{target_by_day[d]} stops, \"\n       \
-          \                     f\"{per_day[d] - max(need_attr, 0)}/{per_day[d]} attractions\"\
-          )\n            # Free daytime windows (code-computed) so the model proposes\
+          \        # Evening events are extras on a normal day; on a late-arrival\
+          \ evening (target 1) they are the day's stop.\n        need_stops = target_by_day[d]\
+          \ - sum(not c.get('evening') or late_event for c in group)\n        for\
+          \ c in group:\n            a = minutes(c['visit_time']); b = a + c['duration_minutes']\n\
+          \            if a < c['window_start'] or b > c['window_end']:\n        \
+          \        failures.append(f\"{d} {c['name']}: {c['visit_time']} outside its\
+          \ opening window\")\n            if c.get('evening') and a < 17*60:\n  \
+          \              failures.append(f\"{d} {c['name']}: evening event placed\
+          \ in daytime\")\n            if d == today and a < first_available:\n  \
+          \              failures.append(f\"{d} {c['name']}: before arrival\")\n \
+          \           if any(a < y and x < b for x, y in MEALS) and c['kind'] != 'event':\n\
+          \                failures.append(f\"{d} {c['name']}: overlaps a meal break\"\
+          )\n            if d == transfer_day and a < TRANSFER[1]:\n             \
+          \   failures.append(f\"{d} {c['name']}: inside the border-transfer allowance\"\
+          )\n        for x, y in zip(group, group[1:]):\n            if minutes(x['visit_time'])\
+          \ + x['duration_minutes'] + GAP > minutes(y['visit_time']):\n          \
+          \      failures.append(f\"{d}: {x['name']} and {y['name']} overlap or leave\
+          \ no travel gap\")\n        need = max(need_attr, need_stops)\n        if\
+          \ need > 0:\n            failures.append(f\"{d} {city_days[d]}: {target_by_day[d]\
+          \ - need_stops}/{target_by_day[d]} stops, \"\n                         \
+          \   f\"{per_day[d] - max(need_attr, 0)}/{per_day[d]} attractions\")\n  \
+          \          # Free daytime windows (code-computed) so the model proposes\
           \ places that can actually fit.\n            spans, t = [], (first_available\
           \ if d == today else 9*60)\n            for x, y, g in sorted(busy(d)):\n\
           \                if x - g - t >= 90:\n                    spans.append(f'{t//60:02}:{t%60:02}-{(x-g)//60:02}:{(x-g)%60:02}')\n\
           \                t = max(t, y + g)\n            if 18*60 - t >= 90:\n  \
           \              spans.append(f'{t//60:02}:{t%60:02}-18:00')\n           \
-          \ requests.append(f\"{d} in {city_days[d]}: needs {need} more attraction(s)\
+          \ elif d == today and not spans and 22*60 - t >= 60:\n                #\
+          \ Late arrival: only the evening is left, and only a place whose source\
+          \ states evening hours can use it.\n                spans.append(f'{t//60:02}:{t%60:02}-22:00\
+          \ (evening only; the source must state hours covering it)')\n          \
+          \  requests.append(f\"{d} in {city_days[d]}: needs {need} more attraction(s)\
           \ open during {', '.join(spans) or 'any daytime window'}\")\n    for x in\
           \ cities:\n        have = sum(c['city'] == x and c['kind'] != 'event' for\
           \ c in scheduled)\n        if have < per_city[x]:\n            failures.append(f'{x}:\
@@ -2379,50 +2403,52 @@ workflow:
           \            start_only = ''\n            if kind == 'event' and op and\
           \ not cl and minutes(op) is not None and te and norm(te) in corpus \\\n\
           \                    and re.search(r'(?:lights? on|starts?|begins?|from|opens?)\\\
-          s*(?:at|from)?\\s*' + re.escape(op.lstrip('0') if op[0] == '0' else op),\
-          \ te, re.I):\n                # Source gives only a start (\"Lights on at\
-          \ 18:00\"): schedule from it; end time stays \"not stated\".\n         \
-          \       window_start, window_end, hours_verified, start_only = minutes(op),\
-          \ min(minutes(op) + 240, 23*60+59), True, op\n            elif op or cl:\n\
-          \                if minutes(op) is None or minutes(cl) is None or minutes(cl)\
-          \ <= minutes(op):\n                    raise ValueError('invalid opening\
-          \ window')\n                if te and norm(te) in corpus and (minutes(op),\
-          \ minutes(cl)) in time_ranges(te):\n                    window_start, window_end,\
-          \ hours_verified = minutes(op), minutes(cl), True\n                else:\n\
-          \                    # Hours not provable from the source: keep the stop,\
-          \ mark hours unverified.\n                    c['opening_time'] = c['closing_time']\
-          \ = ''\n            # Weekly closures: from an explicit cited excerpt and\
-          \ from the evidence itself.\n            ce = str(c.get('closure_evidence')\
-          \ or '')\n            if ce and norm(ce) not in corpus:\n              \
-          \  raise ValueError('closure excerpt is not in the cited source')\n    \
-          \        closed = closed_weekdays(ce + ' ' + evidence + ' ' + te)\n    \
-          \        allowed = [d for d in allowed if date.fromisoformat(d).weekday()\
-          \ not in closed]\n            allowed = [d for d in allowed if not today\
-          \ or d >= today]\n            if not allowed:\n                raise ValueError('closed\
-          \ on every eligible trip day')\n            evening = kind == 'event' and\
-          \ (is_evening(name + ' ' + evidence) or (hours_verified and window_start\
-          \ >= 17*60))\n            # One place under several names must not inflate\
-          \ coverage.\n            keys = {'name:' + norm_id(name).strip()} | ({'venue:'\
-          \ + norm_id(venue).strip()} if kind == 'attraction' else set())\n      \
-          \      if keys & seen:\n                continue\n            seen |= keys\n\
-          \            try:\n                duration = max(30, min(int(c.get('duration_minutes',\
-          \ 75)), 240))\n            except (TypeError, ValueError, OverflowError):\n\
-          \                duration = 75\n            # A stay as long as the whole\
-          \ opening window can never be placed around meals and travel gaps.\n   \
-          \         if duration > (window_end - window_start) - 90:\n            \
-          \    duration = max(30, (window_end - window_start) - 90)\n            if\
-          \ kind == 'attraction':\n                # One attraction must not fill\
-          \ a whole afternoon and push out the day's other stops (SPEC 5.1).\n   \
-          \             duration = min(duration, 150)\n            if req:\n     \
-          \           req_status[req]['status'] = 'evidence-verified'\n          \
-          \  candidates.append(dict(id=f'C{len(candidates)+1}', name=name[:200], venue=venue[:200],\
-          \ description=evidence,\n                kind=kind, source_url=s['url'],\
-          \ source_id=s['id'], evidence=evidence, date_evidence=dq,\n            \
-          \    date_source_url=c.get('date_source_url', ''), start=c.get('start',\
-          \ '') if kind == 'event' else '', end=c.get('end', '') if kind == 'event'\
-          \ else '',\n                allowed=allowed, city=candidate_city, required_event=req,\
-          \ evening=evening,\n                closed_weekdays=sorted(closed), time_evidence=te\
-          \ if hours_verified else '',\n                proposed_date=c.get('visit_date'),\
+          s*(?:at|from)?\\s*' + start_pattern(op), te, re.I):\n                # Source\
+          \ gives only a start (\"Lights on at 18:00\", \"from 3pm\"): schedule from\
+          \ it; end time stays \"not stated\".\n                window_start, window_end,\
+          \ hours_verified, start_only = minutes(op), min(minutes(op) + 240, 23*60+59),\
+          \ True, op\n            elif op or cl:\n                if minutes(op) is\
+          \ None or minutes(cl) is None or minutes(cl) <= minutes(op):\n         \
+          \           # Unusable hours field: keep the stop with hours unverified\
+          \ instead of losing the whole place.\n                    c['opening_time']\
+          \ = c['closing_time'] = ''\n                elif te and norm(te) in corpus\
+          \ and (minutes(op), minutes(cl)) in time_ranges(te):\n                 \
+          \   window_start, window_end, hours_verified = minutes(op), minutes(cl),\
+          \ True\n                else:\n                    # Hours not provable\
+          \ from the source: keep the stop, mark hours unverified.\n             \
+          \       c['opening_time'] = c['closing_time'] = ''\n            # Weekly\
+          \ closures: from an explicit cited excerpt and from the evidence itself.\n\
+          \            ce = str(c.get('closure_evidence') or '')\n            if ce\
+          \ and norm(ce) not in corpus:\n                raise ValueError('closure\
+          \ excerpt is not in the cited source')\n            closed = closed_weekdays(ce\
+          \ + ' ' + evidence + ' ' + te)\n            allowed = [d for d in allowed\
+          \ if date.fromisoformat(d).weekday() not in closed]\n            allowed\
+          \ = [d for d in allowed if not today or d >= today]\n            if not\
+          \ allowed:\n                raise ValueError('closed on every eligible trip\
+          \ day')\n            evening = kind == 'event' and (is_evening(name + '\
+          \ ' + evidence) or (hours_verified and window_start >= 17*60))\n       \
+          \     # One place under several names must not inflate coverage.\n     \
+          \       keys = {'name:' + norm_id(name).strip()} | ({'venue:' + norm_id(venue).strip()}\
+          \ if kind == 'attraction' else set())\n            if keys & seen:\n   \
+          \             raise ValueError('same name or venue as a place already accepted')\n\
+          \            seen |= keys\n            try:\n                duration =\
+          \ max(30, min(int(c.get('duration_minutes', 75)), 240))\n            except\
+          \ (TypeError, ValueError, OverflowError):\n                duration = 75\n\
+          \            # A stay as long as the whole opening window can never be placed\
+          \ around meals and travel gaps.\n            if duration > (window_end -\
+          \ window_start) - 90:\n                duration = max(30, (window_end -\
+          \ window_start) - 90)\n            if kind == 'attraction':\n          \
+          \      # One attraction must not fill a whole afternoon and push out the\
+          \ day's other stops (SPEC 5.1).\n                duration = min(duration,\
+          \ 150)\n            if req:\n                req_status[req]['status'] =\
+          \ 'evidence-verified'\n            candidates.append(dict(id=f'C{len(candidates)+1}',\
+          \ name=name[:200], venue=venue[:200], description=evidence,\n          \
+          \      kind=kind, source_url=s['url'], source_id=s['id'], evidence=evidence,\
+          \ date_evidence=dq,\n                date_source_url=c.get('date_source_url',\
+          \ ''), start=c.get('start', '') if kind == 'event' else '', end=c.get('end',\
+          \ '') if kind == 'event' else '',\n                allowed=allowed, city=candidate_city,\
+          \ required_event=req, evening=evening,\n                closed_weekdays=sorted(closed),\
+          \ time_evidence=te if hours_verified else '',\n                proposed_date=c.get('visit_date'),\
           \ proposed_time=c.get('visit_time'),\n                duration_minutes=duration,\
           \ window_start=window_start, window_end=window_end,\n                notes=c.get('admission')\
           \ if isinstance(c.get('admission'), str) and norm(c.get('admission')) in\
@@ -2542,24 +2568,28 @@ workflow:
           \    for c in candidates:\n        for k in ('date_evidence', 'time_evidence'):\n\
           \            if c.get(k) == c['evidence']:\n                c[k] = '(same\
           \ as evidence)'\n    out = {'plan': json.dumps(plan, ensure_ascii=False)}\n\
-          \    dropped = []\n    while len(out['plan']) > 70000 and (rejected or candidates):\n\
-          \        if rejected:\n            rejected.pop()\n        else:\n     \
-          \       victims = [c for c in candidates if not c['required_event'] and\
-          \ c['id'] not in {x['id'] for x in scheduled}] or                      \
-          \ [c for c in candidates if not c['required_event']] or candidates\n   \
-          \         drop = victims[-1]\n            candidates.remove(drop)\n    \
-          \        dropped.append(drop['name'])\n            scheduled[:] = [c for\
-          \ c in scheduled if c['id'] != drop['id']]\n            targets[:] = [c\
-          \ for c in targets if c['id'] != drop['id']]\n        out['plan'] = json.dumps(plan,\
+          \    # Every place proposed or rejected, taken before any size trimming,\
+          \ so the gap-filling model never repeats one.\n    all_names = [c['name']\
+          \ for c in candidates] + [r['name'] for r in rejected]\n    dropped, omitted\
+          \ = [], 0\n    while len(out['plan']) > 70000 and (rejected or candidates):\n\
+          \        if rejected:\n            rejected.pop()\n            omitted +=\
+          \ 1\n        else:\n            victims = [c for c in candidates if not\
+          \ c['required_event'] and c['id'] not in {x['id'] for x in scheduled}] or\
+          \                       [c for c in candidates if not c['required_event']]\
+          \ or candidates\n            drop = victims[-1]\n            candidates.remove(drop)\n\
+          \            dropped.append(drop['name'])\n            scheduled[:] = [c\
+          \ for c in scheduled if c['id'] != drop['id']]\n            targets[:] =\
+          \ [c for c in targets if c['id'] != drop['id']]\n        out['plan'] = json.dumps(plan,\
           \ ensure_ascii=False)\n    if dropped:\n        warnings.append('Output\
-          \ size limit: dropped candidate(s) ' + ', '.join(dropped))\n        out['plan']\
+          \ size limit: dropped candidate(s) ' + ', '.join(dropped))\n    if omitted:\n\
+          \        warnings.append(f'Output size limit: {omitted} rejection record(s)\
+          \ omitted from this report')\n    if dropped or omitted:\n        out['plan']\
           \ = json.dumps(plan, ensure_ascii=False)\n    # For the gap-filling model:\
           \ what code found missing, and every place already proposed (never repeat\
           \ them).\n    out['gaps'] = '\\n'.join(check['requests']) if check['requests']\
-          \ else 'none'\n    out['names'] = '\\n'.join('- ' + n for n in dict.fromkeys([c['name']\
-          \ for c in candidates] + [r['name'] for r in rejected])) or '(none)'\n \
-          \   for i in range(3):\n        c = targets[i] if i < len(targets) else\
-          \ None\n        out[f'body_{i+1}'] = json.dumps(dict(query=(f\"{c['name']}\
+          \ else 'none'\n    out['names'] = '\\n'.join('- ' + n for n in dict.fromkeys(all_names))\
+          \ or '(none)'\n    for i in range(3):\n        c = targets[i] if i < len(targets)\
+          \ else None\n        out[f'body_{i+1}'] = json.dumps(dict(query=(f\"{c['name']}\
           \ {c['venue']} {c['city']} photos\" if c else 'No eligible itinerary photo\
           \ target'),\n            search_depth='basic', max_results=5, include_images=True,\
           \ include_image_descriptions=True), ensure_ascii=False)\n    return out\n"
@@ -2975,28 +3005,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -3321,28 +3357,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -4373,28 +4415,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -5138,28 +5186,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -5394,28 +5448,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -5504,32 +5564,38 @@ workflow:
           \ == d), key=lambda c: c['visit_time'])\n        late_event = target_by_day[d]\
           \ <= 1 and any(c['kind'] == 'event' for c in group)\n        need_attr =\
           \ 0 if late_event else per_day[d] - sum(c['kind'] != 'event' for c in group)\n\
-          \        need_stops = target_by_day[d] - sum(not c.get('evening') for c\
-          \ in group)\n        for c in group:\n            a = minutes(c['visit_time']);\
-          \ b = a + c['duration_minutes']\n            if a < c['window_start'] or\
-          \ b > c['window_end']:\n                failures.append(f\"{d} {c['name']}:\
-          \ {c['visit_time']} outside its opening window\")\n            if c.get('evening')\
-          \ and a < 17*60:\n                failures.append(f\"{d} {c['name']}: evening\
-          \ event placed in daytime\")\n            if d == today and a < first_available:\n\
-          \                failures.append(f\"{d} {c['name']}: before arrival\")\n\
-          \            if any(a < y and x < b for x, y in MEALS) and c['kind'] !=\
-          \ 'event':\n                failures.append(f\"{d} {c['name']}: overlaps\
-          \ a meal break\")\n            if d == transfer_day and a < TRANSFER[1]:\n\
-          \                failures.append(f\"{d} {c['name']}: inside the border-transfer\
-          \ allowance\")\n        for x, y in zip(group, group[1:]):\n           \
-          \ if minutes(x['visit_time']) + x['duration_minutes'] + GAP > minutes(y['visit_time']):\n\
-          \                failures.append(f\"{d}: {x['name']} and {y['name']} overlap\
-          \ or leave no travel gap\")\n        need = max(need_attr, need_stops)\n\
-          \        if need > 0:\n            failures.append(f\"{d} {city_days[d]}:\
-          \ {target_by_day[d] - need_stops}/{target_by_day[d]} stops, \"\n       \
-          \                     f\"{per_day[d] - max(need_attr, 0)}/{per_day[d]} attractions\"\
-          )\n            # Free daytime windows (code-computed) so the model proposes\
+          \        # Evening events are extras on a normal day; on a late-arrival\
+          \ evening (target 1) they are the day's stop.\n        need_stops = target_by_day[d]\
+          \ - sum(not c.get('evening') or late_event for c in group)\n        for\
+          \ c in group:\n            a = minutes(c['visit_time']); b = a + c['duration_minutes']\n\
+          \            if a < c['window_start'] or b > c['window_end']:\n        \
+          \        failures.append(f\"{d} {c['name']}: {c['visit_time']} outside its\
+          \ opening window\")\n            if c.get('evening') and a < 17*60:\n  \
+          \              failures.append(f\"{d} {c['name']}: evening event placed\
+          \ in daytime\")\n            if d == today and a < first_available:\n  \
+          \              failures.append(f\"{d} {c['name']}: before arrival\")\n \
+          \           if any(a < y and x < b for x, y in MEALS) and c['kind'] != 'event':\n\
+          \                failures.append(f\"{d} {c['name']}: overlaps a meal break\"\
+          )\n            if d == transfer_day and a < TRANSFER[1]:\n             \
+          \   failures.append(f\"{d} {c['name']}: inside the border-transfer allowance\"\
+          )\n        for x, y in zip(group, group[1:]):\n            if minutes(x['visit_time'])\
+          \ + x['duration_minutes'] + GAP > minutes(y['visit_time']):\n          \
+          \      failures.append(f\"{d}: {x['name']} and {y['name']} overlap or leave\
+          \ no travel gap\")\n        need = max(need_attr, need_stops)\n        if\
+          \ need > 0:\n            failures.append(f\"{d} {city_days[d]}: {target_by_day[d]\
+          \ - need_stops}/{target_by_day[d]} stops, \"\n                         \
+          \   f\"{per_day[d] - max(need_attr, 0)}/{per_day[d]} attractions\")\n  \
+          \          # Free daytime windows (code-computed) so the model proposes\
           \ places that can actually fit.\n            spans, t = [], (first_available\
           \ if d == today else 9*60)\n            for x, y, g in sorted(busy(d)):\n\
           \                if x - g - t >= 90:\n                    spans.append(f'{t//60:02}:{t%60:02}-{(x-g)//60:02}:{(x-g)%60:02}')\n\
           \                t = max(t, y + g)\n            if 18*60 - t >= 90:\n  \
           \              spans.append(f'{t//60:02}:{t%60:02}-18:00')\n           \
-          \ requests.append(f\"{d} in {city_days[d]}: needs {need} more attraction(s)\
+          \ elif d == today and not spans and 22*60 - t >= 60:\n                #\
+          \ Late arrival: only the evening is left, and only a place whose source\
+          \ states evening hours can use it.\n                spans.append(f'{t//60:02}:{t%60:02}-22:00\
+          \ (evening only; the source must state hours covering it)')\n          \
+          \  requests.append(f\"{d} in {city_days[d]}: needs {need} more attraction(s)\
           \ open during {', '.join(spans) or 'any daytime window'}\")\n    for x in\
           \ cities:\n        have = sum(c['city'] == x and c['kind'] != 'event' for\
           \ c in scheduled)\n        if have < per_city[x]:\n            failures.append(f'{x}:\
@@ -5658,50 +5724,52 @@ workflow:
           \            start_only = ''\n            if kind == 'event' and op and\
           \ not cl and minutes(op) is not None and te and norm(te) in corpus \\\n\
           \                    and re.search(r'(?:lights? on|starts?|begins?|from|opens?)\\\
-          s*(?:at|from)?\\s*' + re.escape(op.lstrip('0') if op[0] == '0' else op),\
-          \ te, re.I):\n                # Source gives only a start (\"Lights on at\
-          \ 18:00\"): schedule from it; end time stays \"not stated\".\n         \
-          \       window_start, window_end, hours_verified, start_only = minutes(op),\
-          \ min(minutes(op) + 240, 23*60+59), True, op\n            elif op or cl:\n\
-          \                if minutes(op) is None or minutes(cl) is None or minutes(cl)\
-          \ <= minutes(op):\n                    raise ValueError('invalid opening\
-          \ window')\n                if te and norm(te) in corpus and (minutes(op),\
-          \ minutes(cl)) in time_ranges(te):\n                    window_start, window_end,\
-          \ hours_verified = minutes(op), minutes(cl), True\n                else:\n\
-          \                    # Hours not provable from the source: keep the stop,\
-          \ mark hours unverified.\n                    c['opening_time'] = c['closing_time']\
-          \ = ''\n            # Weekly closures: from an explicit cited excerpt and\
-          \ from the evidence itself.\n            ce = str(c.get('closure_evidence')\
-          \ or '')\n            if ce and norm(ce) not in corpus:\n              \
-          \  raise ValueError('closure excerpt is not in the cited source')\n    \
-          \        closed = closed_weekdays(ce + ' ' + evidence + ' ' + te)\n    \
-          \        allowed = [d for d in allowed if date.fromisoformat(d).weekday()\
-          \ not in closed]\n            allowed = [d for d in allowed if not today\
-          \ or d >= today]\n            if not allowed:\n                raise ValueError('closed\
-          \ on every eligible trip day')\n            evening = kind == 'event' and\
-          \ (is_evening(name + ' ' + evidence) or (hours_verified and window_start\
-          \ >= 17*60))\n            # One place under several names must not inflate\
-          \ coverage.\n            keys = {'name:' + norm_id(name).strip()} | ({'venue:'\
-          \ + norm_id(venue).strip()} if kind == 'attraction' else set())\n      \
-          \      if keys & seen:\n                continue\n            seen |= keys\n\
-          \            try:\n                duration = max(30, min(int(c.get('duration_minutes',\
-          \ 75)), 240))\n            except (TypeError, ValueError, OverflowError):\n\
-          \                duration = 75\n            # A stay as long as the whole\
-          \ opening window can never be placed around meals and travel gaps.\n   \
-          \         if duration > (window_end - window_start) - 90:\n            \
-          \    duration = max(30, (window_end - window_start) - 90)\n            if\
-          \ kind == 'attraction':\n                # One attraction must not fill\
-          \ a whole afternoon and push out the day's other stops (SPEC 5.1).\n   \
-          \             duration = min(duration, 150)\n            if req:\n     \
-          \           req_status[req]['status'] = 'evidence-verified'\n          \
-          \  candidates.append(dict(id=f'C{len(candidates)+1}', name=name[:200], venue=venue[:200],\
-          \ description=evidence,\n                kind=kind, source_url=s['url'],\
-          \ source_id=s['id'], evidence=evidence, date_evidence=dq,\n            \
-          \    date_source_url=c.get('date_source_url', ''), start=c.get('start',\
-          \ '') if kind == 'event' else '', end=c.get('end', '') if kind == 'event'\
-          \ else '',\n                allowed=allowed, city=candidate_city, required_event=req,\
-          \ evening=evening,\n                closed_weekdays=sorted(closed), time_evidence=te\
-          \ if hours_verified else '',\n                proposed_date=c.get('visit_date'),\
+          s*(?:at|from)?\\s*' + start_pattern(op), te, re.I):\n                # Source\
+          \ gives only a start (\"Lights on at 18:00\", \"from 3pm\"): schedule from\
+          \ it; end time stays \"not stated\".\n                window_start, window_end,\
+          \ hours_verified, start_only = minutes(op), min(minutes(op) + 240, 23*60+59),\
+          \ True, op\n            elif op or cl:\n                if minutes(op) is\
+          \ None or minutes(cl) is None or minutes(cl) <= minutes(op):\n         \
+          \           # Unusable hours field: keep the stop with hours unverified\
+          \ instead of losing the whole place.\n                    c['opening_time']\
+          \ = c['closing_time'] = ''\n                elif te and norm(te) in corpus\
+          \ and (minutes(op), minutes(cl)) in time_ranges(te):\n                 \
+          \   window_start, window_end, hours_verified = minutes(op), minutes(cl),\
+          \ True\n                else:\n                    # Hours not provable\
+          \ from the source: keep the stop, mark hours unverified.\n             \
+          \       c['opening_time'] = c['closing_time'] = ''\n            # Weekly\
+          \ closures: from an explicit cited excerpt and from the evidence itself.\n\
+          \            ce = str(c.get('closure_evidence') or '')\n            if ce\
+          \ and norm(ce) not in corpus:\n                raise ValueError('closure\
+          \ excerpt is not in the cited source')\n            closed = closed_weekdays(ce\
+          \ + ' ' + evidence + ' ' + te)\n            allowed = [d for d in allowed\
+          \ if date.fromisoformat(d).weekday() not in closed]\n            allowed\
+          \ = [d for d in allowed if not today or d >= today]\n            if not\
+          \ allowed:\n                raise ValueError('closed on every eligible trip\
+          \ day')\n            evening = kind == 'event' and (is_evening(name + '\
+          \ ' + evidence) or (hours_verified and window_start >= 17*60))\n       \
+          \     # One place under several names must not inflate coverage.\n     \
+          \       keys = {'name:' + norm_id(name).strip()} | ({'venue:' + norm_id(venue).strip()}\
+          \ if kind == 'attraction' else set())\n            if keys & seen:\n   \
+          \             raise ValueError('same name or venue as a place already accepted')\n\
+          \            seen |= keys\n            try:\n                duration =\
+          \ max(30, min(int(c.get('duration_minutes', 75)), 240))\n            except\
+          \ (TypeError, ValueError, OverflowError):\n                duration = 75\n\
+          \            # A stay as long as the whole opening window can never be placed\
+          \ around meals and travel gaps.\n            if duration > (window_end -\
+          \ window_start) - 90:\n                duration = max(30, (window_end -\
+          \ window_start) - 90)\n            if kind == 'attraction':\n          \
+          \      # One attraction must not fill a whole afternoon and push out the\
+          \ day's other stops (SPEC 5.1).\n                duration = min(duration,\
+          \ 150)\n            if req:\n                req_status[req]['status'] =\
+          \ 'evidence-verified'\n            candidates.append(dict(id=f'C{len(candidates)+1}',\
+          \ name=name[:200], venue=venue[:200], description=evidence,\n          \
+          \      kind=kind, source_url=s['url'], source_id=s['id'], evidence=evidence,\
+          \ date_evidence=dq,\n                date_source_url=c.get('date_source_url',\
+          \ ''), start=c.get('start', '') if kind == 'event' else '', end=c.get('end',\
+          \ '') if kind == 'event' else '',\n                allowed=allowed, city=candidate_city,\
+          \ required_event=req, evening=evening,\n                closed_weekdays=sorted(closed),\
+          \ time_evidence=te if hours_verified else '',\n                proposed_date=c.get('visit_date'),\
           \ proposed_time=c.get('visit_time'),\n                duration_minutes=duration,\
           \ window_start=window_start, window_end=window_end,\n                notes=c.get('admission')\
           \ if isinstance(c.get('admission'), str) and norm(c.get('admission')) in\
@@ -5821,24 +5889,28 @@ workflow:
           \    for c in candidates:\n        for k in ('date_evidence', 'time_evidence'):\n\
           \            if c.get(k) == c['evidence']:\n                c[k] = '(same\
           \ as evidence)'\n    out = {'plan': json.dumps(plan, ensure_ascii=False)}\n\
-          \    dropped = []\n    while len(out['plan']) > 70000 and (rejected or candidates):\n\
-          \        if rejected:\n            rejected.pop()\n        else:\n     \
-          \       victims = [c for c in candidates if not c['required_event'] and\
-          \ c['id'] not in {x['id'] for x in scheduled}] or                      \
-          \ [c for c in candidates if not c['required_event']] or candidates\n   \
-          \         drop = victims[-1]\n            candidates.remove(drop)\n    \
-          \        dropped.append(drop['name'])\n            scheduled[:] = [c for\
-          \ c in scheduled if c['id'] != drop['id']]\n            targets[:] = [c\
-          \ for c in targets if c['id'] != drop['id']]\n        out['plan'] = json.dumps(plan,\
+          \    # Every place proposed or rejected, taken before any size trimming,\
+          \ so the gap-filling model never repeats one.\n    all_names = [c['name']\
+          \ for c in candidates] + [r['name'] for r in rejected]\n    dropped, omitted\
+          \ = [], 0\n    while len(out['plan']) > 70000 and (rejected or candidates):\n\
+          \        if rejected:\n            rejected.pop()\n            omitted +=\
+          \ 1\n        else:\n            victims = [c for c in candidates if not\
+          \ c['required_event'] and c['id'] not in {x['id'] for x in scheduled}] or\
+          \                       [c for c in candidates if not c['required_event']]\
+          \ or candidates\n            drop = victims[-1]\n            candidates.remove(drop)\n\
+          \            dropped.append(drop['name'])\n            scheduled[:] = [c\
+          \ for c in scheduled if c['id'] != drop['id']]\n            targets[:] =\
+          \ [c for c in targets if c['id'] != drop['id']]\n        out['plan'] = json.dumps(plan,\
           \ ensure_ascii=False)\n    if dropped:\n        warnings.append('Output\
-          \ size limit: dropped candidate(s) ' + ', '.join(dropped))\n        out['plan']\
+          \ size limit: dropped candidate(s) ' + ', '.join(dropped))\n    if omitted:\n\
+          \        warnings.append(f'Output size limit: {omitted} rejection record(s)\
+          \ omitted from this report')\n    if dropped or omitted:\n        out['plan']\
           \ = json.dumps(plan, ensure_ascii=False)\n    # For the gap-filling model:\
           \ what code found missing, and every place already proposed (never repeat\
           \ them).\n    out['gaps'] = '\\n'.join(check['requests']) if check['requests']\
-          \ else 'none'\n    out['names'] = '\\n'.join('- ' + n for n in dict.fromkeys([c['name']\
-          \ for c in candidates] + [r['name'] for r in rejected])) or '(none)'\n \
-          \   for i in range(3):\n        c = targets[i] if i < len(targets) else\
-          \ None\n        out[f'body_{i+1}'] = json.dumps(dict(query=(f\"{c['name']}\
+          \ else 'none'\n    out['names'] = '\\n'.join('- ' + n for n in dict.fromkeys(all_names))\
+          \ or '(none)'\n    for i in range(3):\n        c = targets[i] if i < len(targets)\
+          \ else None\n        out[f'body_{i+1}'] = json.dumps(dict(query=(f\"{c['name']}\
           \ {c['venue']} {c['city']} photos\" if c else 'No eligible itinerary photo\
           \ target'),\n            search_depth='basic', max_results=5, include_images=True,\
           \ include_image_descriptions=True), ensure_ascii=False)\n    return out\n"
@@ -6175,28 +6247,34 @@ workflow:
           \ phrase, re.I):\n        result.append((0, 23*60+59))\n    return result\n\
           \n\ndef minutes(value):\n    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\\\
           d|2[0-3]):[0-5]\\d', value):\n        return None\n    h, m = map(int, value.split(':'))\n\
-          \    return h * 60 + m\n\n\n# Traditional -> simplified mapping for characters\
-          \ that occur in the benchmark identities.\nT2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線',\
-          \ '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\n# Explicit identity map.\
-          \ Keys are canonical names; values are accepted aliases in any script.\n\
-          IDENTITY = {\n    'Macau': ['Macau', 'Macao', '澳門', '澳门'],\n    'Zhuhai':\
-          \ ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong Kong', '香港'],\n    '澳門國際光影節':\
-          \ ['澳門國際光影節', '澳門光影節', 'Macao International Light Festival', 'Macau International\
-          \ Light Festival',\n                 'Macao Light Festival', 'Macau Light\
-          \ Festival', 'Light Up Macao', '澳门国际光影节', '澳门光影节'],\n    # AIE has no verified\
-          \ expansion; only the literal acronym is accepted until an organiser source\
-          \ confirms aliases.\n    'AIE': ['AIE'],\n    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会',\
-          \ 'Airshow China',\n               'China International Aviation and Aerospace\
-          \ Exhibition', 'China International Aviation & Aerospace Exhibition'],\n\
-          \    'Macao Science Center': ['Macao Science Center', 'Macau Science Center',\
-          \ '澳門科學館', '澳门科学馆'],\n    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\"\
-          , \"Lover's Road\", 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站',\
-          \ 'Barra Station', 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter\
-          \ Market', 'Barra Winter Market'],\n}\n# Other cities whose names in a photo\
-          \ description indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港',\
-          \ 'Shenzhen', '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan',\
-          \ '台南',\n    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京',\
-          \ 'Penghu', '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
+          \    return h * 60 + m\n\n\ndef start_pattern(hhmm):\n    \"\"\"Regex for\
+          \ a start time written as 18:00 / 6pm / 6 p.m. / 6:00 PM (24-hour HH:MM\
+          \ input).\"\"\"\n    h, m = map(int, hhmm.split(':'))\n    h12, suffix =\
+          \ (h % 12 or 12), ('p' if h >= 12 else 'a')\n    clock = rf'0?{h}:{m:02d}(?!\\\
+          d)'\n    ampm = rf'{h12}(?::{m:02d})?' if m == 0 else rf'{h12}:{m:02d}'\n\
+          \    return rf'(?:{clock}|{ampm}\\s*{suffix}\\.?\\s*m\\b\\.?)'\n\n\n# Traditional\
+          \ -> simplified mapping for characters that occur in the benchmark identities.\n\
+          T2S = str.maketrans('門國際節覽會館術藝廣場島廟歷東來華灣臺台這週燈夜澳區藍電聯臨關車馬傳統灣橋線', '门国际节览会馆术艺广场岛庙历东来华湾台台这周灯夜澳区蓝电联临关车马传统湾桥线')\n\
+          \n# Explicit identity map. Keys are canonical names; values are accepted\
+          \ aliases in any script.\nIDENTITY = {\n    'Macau': ['Macau', 'Macao',\
+          \ '澳門', '澳门'],\n    'Zhuhai': ['Zhuhai', '珠海'],\n    'Hong Kong': ['Hong\
+          \ Kong', '香港'],\n    '澳門國際光影節': ['澳門國際光影節', '澳門光影節', 'Macao International\
+          \ Light Festival', 'Macau International Light Festival',\n             \
+          \    'Macao Light Festival', 'Macau Light Festival', 'Light Up Macao', '澳门国际光影节',\
+          \ '澳门光影节'],\n    # AIE has no verified expansion; only the literal acronym\
+          \ is accepted until an organiser source confirms aliases.\n    'AIE': ['AIE'],\n\
+          \    '中国航展': ['中国航展', '中國航展', '中国国际航空航天博览会', 'Airshow China',\n        \
+          \       'China International Aviation and Aerospace Exhibition', 'China\
+          \ International Aviation & Aerospace Exhibition'],\n    'Macao Science Center':\
+          \ ['Macao Science Center', 'Macau Science Center', '澳門科學館', '澳门科学馆'],\n\
+          \    'Lovers’ Road': ['Lovers’ Road', \"Lovers' Road\", \"Lover's Road\"\
+          , 'Lovers Road', '情侣路', '情侶路'],\n    '媽閣站': ['媽閣站', '妈阁站', 'Barra Station',\
+          \ 'Barra LRT Station'],\n    '暖冬市集': ['暖冬市集', 'Warm Winter Market', 'Barra\
+          \ Winter Market'],\n}\n# Other cities whose names in a photo description\
+          \ indicate the wrong place.\nOTHER_CITIES = ['Hong Kong', '香港', 'Shenzhen',\
+          \ '深圳', 'Guangzhou', '广州', '廣州', 'Taipei', '台北', '臺北', 'Tainan', '台南',\n\
+          \    'Xiamen', '厦门', 'Singapore', 'Shanghai', '上海', 'Beijing', '北京', 'Penghu',\
+          \ '澎湖', 'Lisbon']\nEVENING_HINTS = ['光影', '燈光', '灯光', 'light festival',\
           \ 'night market', 'night show', '夜', 'illumination', 'projection mapping',\
           \ 'fireworks']\nSTOCK_HINTS = ['stock photo', 'couple', 'wedding', 'romantic\
           \ couple', 'clipart', 'illustration', 'vector']\n\n\ndef norm_id(value):\n\
@@ -6285,32 +6363,38 @@ workflow:
           \ == d), key=lambda c: c['visit_time'])\n        late_event = target_by_day[d]\
           \ <= 1 and any(c['kind'] == 'event' for c in group)\n        need_attr =\
           \ 0 if late_event else per_day[d] - sum(c['kind'] != 'event' for c in group)\n\
-          \        need_stops = target_by_day[d] - sum(not c.get('evening') for c\
-          \ in group)\n        for c in group:\n            a = minutes(c['visit_time']);\
-          \ b = a + c['duration_minutes']\n            if a < c['window_start'] or\
-          \ b > c['window_end']:\n                failures.append(f\"{d} {c['name']}:\
-          \ {c['visit_time']} outside its opening window\")\n            if c.get('evening')\
-          \ and a < 17*60:\n                failures.append(f\"{d} {c['name']}: evening\
-          \ event placed in daytime\")\n            if d == today and a < first_available:\n\
-          \                failures.append(f\"{d} {c['name']}: before arrival\")\n\
-          \            if any(a < y and x < b for x, y in MEALS) and c['kind'] !=\
-          \ 'event':\n                failures.append(f\"{d} {c['name']}: overlaps\
-          \ a meal break\")\n            if d == transfer_day and a < TRANSFER[1]:\n\
-          \                failures.append(f\"{d} {c['name']}: inside the border-transfer\
-          \ allowance\")\n        for x, y in zip(group, group[1:]):\n           \
-          \ if minutes(x['visit_time']) + x['duration_minutes'] + GAP > minutes(y['visit_time']):\n\
-          \                failures.append(f\"{d}: {x['name']} and {y['name']} overlap\
-          \ or leave no travel gap\")\n        need = max(need_attr, need_stops)\n\
-          \        if need > 0:\n            failures.append(f\"{d} {city_days[d]}:\
-          \ {target_by_day[d] - need_stops}/{target_by_day[d]} stops, \"\n       \
-          \                     f\"{per_day[d] - max(need_attr, 0)}/{per_day[d]} attractions\"\
-          )\n            # Free daytime windows (code-computed) so the model proposes\
+          \        # Evening events are extras on a normal day; on a late-arrival\
+          \ evening (target 1) they are the day's stop.\n        need_stops = target_by_day[d]\
+          \ - sum(not c.get('evening') or late_event for c in group)\n        for\
+          \ c in group:\n            a = minutes(c['visit_time']); b = a + c['duration_minutes']\n\
+          \            if a < c['window_start'] or b > c['window_end']:\n        \
+          \        failures.append(f\"{d} {c['name']}: {c['visit_time']} outside its\
+          \ opening window\")\n            if c.get('evening') and a < 17*60:\n  \
+          \              failures.append(f\"{d} {c['name']}: evening event placed\
+          \ in daytime\")\n            if d == today and a < first_available:\n  \
+          \              failures.append(f\"{d} {c['name']}: before arrival\")\n \
+          \           if any(a < y and x < b for x, y in MEALS) and c['kind'] != 'event':\n\
+          \                failures.append(f\"{d} {c['name']}: overlaps a meal break\"\
+          )\n            if d == transfer_day and a < TRANSFER[1]:\n             \
+          \   failures.append(f\"{d} {c['name']}: inside the border-transfer allowance\"\
+          )\n        for x, y in zip(group, group[1:]):\n            if minutes(x['visit_time'])\
+          \ + x['duration_minutes'] + GAP > minutes(y['visit_time']):\n          \
+          \      failures.append(f\"{d}: {x['name']} and {y['name']} overlap or leave\
+          \ no travel gap\")\n        need = max(need_attr, need_stops)\n        if\
+          \ need > 0:\n            failures.append(f\"{d} {city_days[d]}: {target_by_day[d]\
+          \ - need_stops}/{target_by_day[d]} stops, \"\n                         \
+          \   f\"{per_day[d] - max(need_attr, 0)}/{per_day[d]} attractions\")\n  \
+          \          # Free daytime windows (code-computed) so the model proposes\
           \ places that can actually fit.\n            spans, t = [], (first_available\
           \ if d == today else 9*60)\n            for x, y, g in sorted(busy(d)):\n\
           \                if x - g - t >= 90:\n                    spans.append(f'{t//60:02}:{t%60:02}-{(x-g)//60:02}:{(x-g)%60:02}')\n\
           \                t = max(t, y + g)\n            if 18*60 - t >= 90:\n  \
           \              spans.append(f'{t//60:02}:{t%60:02}-18:00')\n           \
-          \ requests.append(f\"{d} in {city_days[d]}: needs {need} more attraction(s)\
+          \ elif d == today and not spans and 22*60 - t >= 60:\n                #\
+          \ Late arrival: only the evening is left, and only a place whose source\
+          \ states evening hours can use it.\n                spans.append(f'{t//60:02}:{t%60:02}-22:00\
+          \ (evening only; the source must state hours covering it)')\n          \
+          \  requests.append(f\"{d} in {city_days[d]}: needs {need} more attraction(s)\
           \ open during {', '.join(spans) or 'any daytime window'}\")\n    for x in\
           \ cities:\n        have = sum(c['city'] == x and c['kind'] != 'event' for\
           \ c in scheduled)\n        if have < per_city[x]:\n            failures.append(f'{x}:\
@@ -6439,50 +6523,52 @@ workflow:
           \            start_only = ''\n            if kind == 'event' and op and\
           \ not cl and minutes(op) is not None and te and norm(te) in corpus \\\n\
           \                    and re.search(r'(?:lights? on|starts?|begins?|from|opens?)\\\
-          s*(?:at|from)?\\s*' + re.escape(op.lstrip('0') if op[0] == '0' else op),\
-          \ te, re.I):\n                # Source gives only a start (\"Lights on at\
-          \ 18:00\"): schedule from it; end time stays \"not stated\".\n         \
-          \       window_start, window_end, hours_verified, start_only = minutes(op),\
-          \ min(minutes(op) + 240, 23*60+59), True, op\n            elif op or cl:\n\
-          \                if minutes(op) is None or minutes(cl) is None or minutes(cl)\
-          \ <= minutes(op):\n                    raise ValueError('invalid opening\
-          \ window')\n                if te and norm(te) in corpus and (minutes(op),\
-          \ minutes(cl)) in time_ranges(te):\n                    window_start, window_end,\
-          \ hours_verified = minutes(op), minutes(cl), True\n                else:\n\
-          \                    # Hours not provable from the source: keep the stop,\
-          \ mark hours unverified.\n                    c['opening_time'] = c['closing_time']\
-          \ = ''\n            # Weekly closures: from an explicit cited excerpt and\
-          \ from the evidence itself.\n            ce = str(c.get('closure_evidence')\
-          \ or '')\n            if ce and norm(ce) not in corpus:\n              \
-          \  raise ValueError('closure excerpt is not in the cited source')\n    \
-          \        closed = closed_weekdays(ce + ' ' + evidence + ' ' + te)\n    \
-          \        allowed = [d for d in allowed if date.fromisoformat(d).weekday()\
-          \ not in closed]\n            allowed = [d for d in allowed if not today\
-          \ or d >= today]\n            if not allowed:\n                raise ValueError('closed\
-          \ on every eligible trip day')\n            evening = kind == 'event' and\
-          \ (is_evening(name + ' ' + evidence) or (hours_verified and window_start\
-          \ >= 17*60))\n            # One place under several names must not inflate\
-          \ coverage.\n            keys = {'name:' + norm_id(name).strip()} | ({'venue:'\
-          \ + norm_id(venue).strip()} if kind == 'attraction' else set())\n      \
-          \      if keys & seen:\n                continue\n            seen |= keys\n\
-          \            try:\n                duration = max(30, min(int(c.get('duration_minutes',\
-          \ 75)), 240))\n            except (TypeError, ValueError, OverflowError):\n\
-          \                duration = 75\n            # A stay as long as the whole\
-          \ opening window can never be placed around meals and travel gaps.\n   \
-          \         if duration > (window_end - window_start) - 90:\n            \
-          \    duration = max(30, (window_end - window_start) - 90)\n            if\
-          \ kind == 'attraction':\n                # One attraction must not fill\
-          \ a whole afternoon and push out the day's other stops (SPEC 5.1).\n   \
-          \             duration = min(duration, 150)\n            if req:\n     \
-          \           req_status[req]['status'] = 'evidence-verified'\n          \
-          \  candidates.append(dict(id=f'C{len(candidates)+1}', name=name[:200], venue=venue[:200],\
-          \ description=evidence,\n                kind=kind, source_url=s['url'],\
-          \ source_id=s['id'], evidence=evidence, date_evidence=dq,\n            \
-          \    date_source_url=c.get('date_source_url', ''), start=c.get('start',\
-          \ '') if kind == 'event' else '', end=c.get('end', '') if kind == 'event'\
-          \ else '',\n                allowed=allowed, city=candidate_city, required_event=req,\
-          \ evening=evening,\n                closed_weekdays=sorted(closed), time_evidence=te\
-          \ if hours_verified else '',\n                proposed_date=c.get('visit_date'),\
+          s*(?:at|from)?\\s*' + start_pattern(op), te, re.I):\n                # Source\
+          \ gives only a start (\"Lights on at 18:00\", \"from 3pm\"): schedule from\
+          \ it; end time stays \"not stated\".\n                window_start, window_end,\
+          \ hours_verified, start_only = minutes(op), min(minutes(op) + 240, 23*60+59),\
+          \ True, op\n            elif op or cl:\n                if minutes(op) is\
+          \ None or minutes(cl) is None or minutes(cl) <= minutes(op):\n         \
+          \           # Unusable hours field: keep the stop with hours unverified\
+          \ instead of losing the whole place.\n                    c['opening_time']\
+          \ = c['closing_time'] = ''\n                elif te and norm(te) in corpus\
+          \ and (minutes(op), minutes(cl)) in time_ranges(te):\n                 \
+          \   window_start, window_end, hours_verified = minutes(op), minutes(cl),\
+          \ True\n                else:\n                    # Hours not provable\
+          \ from the source: keep the stop, mark hours unverified.\n             \
+          \       c['opening_time'] = c['closing_time'] = ''\n            # Weekly\
+          \ closures: from an explicit cited excerpt and from the evidence itself.\n\
+          \            ce = str(c.get('closure_evidence') or '')\n            if ce\
+          \ and norm(ce) not in corpus:\n                raise ValueError('closure\
+          \ excerpt is not in the cited source')\n            closed = closed_weekdays(ce\
+          \ + ' ' + evidence + ' ' + te)\n            allowed = [d for d in allowed\
+          \ if date.fromisoformat(d).weekday() not in closed]\n            allowed\
+          \ = [d for d in allowed if not today or d >= today]\n            if not\
+          \ allowed:\n                raise ValueError('closed on every eligible trip\
+          \ day')\n            evening = kind == 'event' and (is_evening(name + '\
+          \ ' + evidence) or (hours_verified and window_start >= 17*60))\n       \
+          \     # One place under several names must not inflate coverage.\n     \
+          \       keys = {'name:' + norm_id(name).strip()} | ({'venue:' + norm_id(venue).strip()}\
+          \ if kind == 'attraction' else set())\n            if keys & seen:\n   \
+          \             raise ValueError('same name or venue as a place already accepted')\n\
+          \            seen |= keys\n            try:\n                duration =\
+          \ max(30, min(int(c.get('duration_minutes', 75)), 240))\n            except\
+          \ (TypeError, ValueError, OverflowError):\n                duration = 75\n\
+          \            # A stay as long as the whole opening window can never be placed\
+          \ around meals and travel gaps.\n            if duration > (window_end -\
+          \ window_start) - 90:\n                duration = max(30, (window_end -\
+          \ window_start) - 90)\n            if kind == 'attraction':\n          \
+          \      # One attraction must not fill a whole afternoon and push out the\
+          \ day's other stops (SPEC 5.1).\n                duration = min(duration,\
+          \ 150)\n            if req:\n                req_status[req]['status'] =\
+          \ 'evidence-verified'\n            candidates.append(dict(id=f'C{len(candidates)+1}',\
+          \ name=name[:200], venue=venue[:200], description=evidence,\n          \
+          \      kind=kind, source_url=s['url'], source_id=s['id'], evidence=evidence,\
+          \ date_evidence=dq,\n                date_source_url=c.get('date_source_url',\
+          \ ''), start=c.get('start', '') if kind == 'event' else '', end=c.get('end',\
+          \ '') if kind == 'event' else '',\n                allowed=allowed, city=candidate_city,\
+          \ required_event=req, evening=evening,\n                closed_weekdays=sorted(closed),\
+          \ time_evidence=te if hours_verified else '',\n                proposed_date=c.get('visit_date'),\
           \ proposed_time=c.get('visit_time'),\n                duration_minutes=duration,\
           \ window_start=window_start, window_end=window_end,\n                notes=c.get('admission')\
           \ if isinstance(c.get('admission'), str) and norm(c.get('admission')) in\
@@ -6602,24 +6688,28 @@ workflow:
           \    for c in candidates:\n        for k in ('date_evidence', 'time_evidence'):\n\
           \            if c.get(k) == c['evidence']:\n                c[k] = '(same\
           \ as evidence)'\n    out = {'plan': json.dumps(plan, ensure_ascii=False)}\n\
-          \    dropped = []\n    while len(out['plan']) > 70000 and (rejected or candidates):\n\
-          \        if rejected:\n            rejected.pop()\n        else:\n     \
-          \       victims = [c for c in candidates if not c['required_event'] and\
-          \ c['id'] not in {x['id'] for x in scheduled}] or                      \
-          \ [c for c in candidates if not c['required_event']] or candidates\n   \
-          \         drop = victims[-1]\n            candidates.remove(drop)\n    \
-          \        dropped.append(drop['name'])\n            scheduled[:] = [c for\
-          \ c in scheduled if c['id'] != drop['id']]\n            targets[:] = [c\
-          \ for c in targets if c['id'] != drop['id']]\n        out['plan'] = json.dumps(plan,\
+          \    # Every place proposed or rejected, taken before any size trimming,\
+          \ so the gap-filling model never repeats one.\n    all_names = [c['name']\
+          \ for c in candidates] + [r['name'] for r in rejected]\n    dropped, omitted\
+          \ = [], 0\n    while len(out['plan']) > 70000 and (rejected or candidates):\n\
+          \        if rejected:\n            rejected.pop()\n            omitted +=\
+          \ 1\n        else:\n            victims = [c for c in candidates if not\
+          \ c['required_event'] and c['id'] not in {x['id'] for x in scheduled}] or\
+          \                       [c for c in candidates if not c['required_event']]\
+          \ or candidates\n            drop = victims[-1]\n            candidates.remove(drop)\n\
+          \            dropped.append(drop['name'])\n            scheduled[:] = [c\
+          \ for c in scheduled if c['id'] != drop['id']]\n            targets[:] =\
+          \ [c for c in targets if c['id'] != drop['id']]\n        out['plan'] = json.dumps(plan,\
           \ ensure_ascii=False)\n    if dropped:\n        warnings.append('Output\
-          \ size limit: dropped candidate(s) ' + ', '.join(dropped))\n        out['plan']\
+          \ size limit: dropped candidate(s) ' + ', '.join(dropped))\n    if omitted:\n\
+          \        warnings.append(f'Output size limit: {omitted} rejection record(s)\
+          \ omitted from this report')\n    if dropped or omitted:\n        out['plan']\
           \ = json.dumps(plan, ensure_ascii=False)\n    # For the gap-filling model:\
           \ what code found missing, and every place already proposed (never repeat\
           \ them).\n    out['gaps'] = '\\n'.join(check['requests']) if check['requests']\
-          \ else 'none'\n    out['names'] = '\\n'.join('- ' + n for n in dict.fromkeys([c['name']\
-          \ for c in candidates] + [r['name'] for r in rejected])) or '(none)'\n \
-          \   for i in range(3):\n        c = targets[i] if i < len(targets) else\
-          \ None\n        out[f'body_{i+1}'] = json.dumps(dict(query=(f\"{c['name']}\
+          \ else 'none'\n    out['names'] = '\\n'.join('- ' + n for n in dict.fromkeys(all_names))\
+          \ or '(none)'\n    for i in range(3):\n        c = targets[i] if i < len(targets)\
+          \ else None\n        out[f'body_{i+1}'] = json.dumps(dict(query=(f\"{c['name']}\
           \ {c['venue']} {c['city']} photos\" if c else 'No eligible itinerary photo\
           \ target'),\n            search_depth='basic', max_results=5, include_images=True,\
           \ include_image_descriptions=True), ensure_ascii=False)\n    return out\n"
