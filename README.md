@@ -1,6 +1,40 @@
-# Visual Trip Planner — development checkpoint
+# Visual Trip Planner
 
-**Current: v6 showcase workflow (SPEC v2.0).** Import [`trip-planner-v6.yml`](trip-planner-v6.yml) into Dify, enter `TAVILY_API_KEY` (and optionally a `PHOTO_CHECK_USER_AGENT` with your contact URL), and run. The workflow supports up to fourteen days and uses GPT-4o-mini, Tavily, checked daily photos and the Word exporter.
+An AI workflow that turns a destination, travel dates and interests into an illustrated Word travel guide with a daily itinerary, dated events, dining suggestions and clickable sources.
+
+**[Download the Dify workflow](trip-planner-v6.yml)** · **[View the latest sample Word guide](reports/trip-2026-12-20-v6-showcase/Zhuhai-Macau-Trip-Guide-20-26-Dec-2026.docx)**
+
+## Latest output showcase
+
+**A Week of Wonders in Zhuhai and Macau** — December 20–26, 2026
+
+The seven-day sample covers sightseeing and local food in both cities, with a border-transfer day, a daily overview table and two scheduled festive events (Light Up Macao and the Christmas Market).
+
+<p align="center">
+  <img src="reports/trip-2026-12-20-v6-showcase/preview-cover.png" width="46%" alt="Actual Word guide cover with destination photograph and travel dates" />
+  <img src="reports/trip-2026-12-20-v6-showcase/preview-daily.png" width="46%" alt="Actual itinerary page with an embedded photograph, timed stops and traveler descriptions" />
+</p>
+
+| Output metric | Observed result |
+| --- | ---: |
+| Destinations | 2 |
+| Days planned | 7 |
+| Timed stops | 24 |
+| Scheduled events | 2 |
+| Lunch and dinner suggestions | 14 |
+| Embedded photos | 8 |
+| Clickable source links | 17 |
+| Word document pages | 17 |
+
+These figures come from the supplied Word output and its Microsoft Word rendering. Runtime and API credit consumption were not included with the sample.
+
+**[Download the complete 17-page Word guide](reports/trip-2026-12-20-v6-showcase/Zhuhai-Macau-Trip-Guide-20-26-Dec-2026.docx)**
+
+## Run the workflow in Dify
+
+Import [`trip-planner-v6.yml`](trip-planner-v6.yml) into Dify, enter your `TAVILY_API_KEY` (and optionally a `PHOTO_CHECK_USER_AGENT` with your contact URL), and run. The workflow supports up to fourteen days and uses GPT-4o-mini, Tavily, checked daily photos and the Word exporter.
+
+## Previous validation results
 
 The Dec 10–16 Zhuhai/Macau demo produced a complete [native Dify Word guide](reports/trip-2026-12-10-v6-native/Zhuhai-Macau-Trip-Guide-10-16-Dec-2026.docx) with 7 days, 23 stops, 2 scheduled events, 8 embedded photos, a daily overview table and 17 clickable sources. Its [quality report](reports/trip-2026-12-10-v6-native/report.json) passes all nine programmed checks. The first live end-to-end run returned a partial result; the guide was completed by retesting the changed nodes individually with the captured live search responses and four additional photo searches. The final draft is installed and passes Dify DSL validation. A fresh full run of that exact final draft has not been repeated.
 
