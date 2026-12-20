@@ -1,0 +1,80 @@
+{
+  "fixes": [
+    "2026-12-19: added Guia Fortress from alternatives",
+    "2026-12-19 Guia Fortress: no time -> 09:30",
+    "2026-12-19: suggested Tai Lei Loi Kei for dinner from another sourced meal option",
+    "2026-12-20: added Red Market from alternatives",
+    "2026-12-20 Red Market: no time -> 09:30"
+  ],
+  "dropped": [
+    "2026-12-20 Temple Fairs and Poon Choi Banquets: event not in the verified events list"
+  ],
+  "images": [
+    {
+      "backup_description": "The ruins of St. Paul's in Macau, featuring the iconic façade with intricate carvings and statues, are crowded with visitors holding umbrellas under a bright blue sky.",
+      "backup_ok": true,
+      "backup_url": "https://images.chinahighlights.com/allpicture/2019/11/6f2719dd5aea4f8699f40a2e_cut_600x550_79_1742307791.jpg",
+      "description": "A historic stone façade with intricate architectural details stands prominently against a partly cloudy sky, with a cobblestone street and a few people walking nearby.",
+      "ok": true,
+      "query": "Ruins of St. Paul's Macau",
+      "slot": 1,
+      "status": 206,
+      "url": "https://owsc.wynnresortsmacau.com/location-heroes/[Mobile]Ruins%20of%20ST.%20Paul's.jpg"
+    },
+    {
+      "slot": 2,
+      "query": "Light Up Macao 2026 Nam Van District Macau",
+      "url": "https://www.gov.mo/en/wp-content/uploads/sites/2/2026/12/p26le8iydy.jpeg",
+      "description": "At the 2026 Light Up Macao event in the Nam Van District, a group of dignitaries stands before a glowing, bottle-shaped light sculpture with the YOHO Treasure Island and Grand Lisboa towers illuminate",
+      "backup_url": "https://www.gov.mo/en/wp-content/uploads/sites/2/2026/11/p26kq2niaf.jpeg",
+      "backup_description": "The poster announces the Macau Cultural Bureau's 2026 event, featuring a vibrant blue design with light beams and text in Chinese and English, highlighting the exhibition dates, venues, and opening ho",
+      "ok": true,
+      "backup_ok": false,
+      "status": 206
+    },
+    {
+      "slot": 3,
+      "query": "A-Ma Temple Macau",
+      "url": "https://live.staticflickr.com/587/32704699052_16cb1dcc56_b.jpg",
+      "description": "A-Ma Temple, Macau, built 1488 (4) — Prof. Mortel, BY 2.0, via Openverse/flickr",
+      "backup_url": "https://live.staticflickr.com/3308/3511798476_8355753bb0_b.jpg",
+      "backup_description": "A-Ma temple, Macau — DarkB4Dawn, BY-NC-ND 2.0, via Openverse/flickr",
+      "ok": true,
+      "backup_ok": false,
+      "status": 200
+    },
+    {
+      "slot": 4,
+      "query": "Macau Museum",
+      "url": "https://owsc.wynnresortsmacau.com/location-heroes/[Mobile]Macau%20Museum.jpg",
+      "description": "The Museu de Macau stands in warm sunset light, its white facade and arched windows reflected in a wet courtyard, with a large tree and distant hills completing the tranquil view.",
+      "backup_url": "https://content.macaotourism.gov.mo/uploads/mgto_sightseeing/730257d0837830d06e1928e1184d3de9fe996dd0.jpg",
+      "backup_description": "The Macau Museum showcases a grand two-story interior with ornate architectural details, featuring a central red pillar, skylights, and multiple exhibits representing various aspects of Macau's histor",
+      "ok": true,
+      "backup_ok": false,
+      "status": 206
+    }
+  ],
+  "search": {
+    "sources": 28,
+    "errors": [],
+    "replayed": true
+  },
+  "days": 3,
+  "stops": 9,
+  "events": 2,
+  "empty_days": [],
+  "photos": 4,
+  "checks": {
+    "every_day_has_stops": true,
+    "daily_stop_count": true,
+    "photos": true,
+    "two_scheduled_events": true,
+    "event_details": true,
+    "meals": true,
+    "descriptions": true,
+    "summary": true,
+    "practical_tips": true
+  },
+  "complete": true
+}

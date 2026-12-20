@@ -27,4 +27,4 @@ def main(job: str, index: int, response: str) -> dict:
                     backup_url=backup.get('url', ''), backup_description=str(backup.get('description', ''))[:200])
     return dict(selected=json.dumps(selected, ensure_ascii=False),
                 url=selected['url'] or 'https://example.com/no-image',
-                backup=selected['backup_url'] or 'https://example.com/no-image')
+                backup=selected['backup_url'] or selected['url'] or 'https://example.com/no-image')

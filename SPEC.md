@@ -104,9 +104,8 @@ Drop from v1.2 unless they turn out to be needed for the result above:
 
 ## 7. Done means
 
-- [ ] One Dify run of the demo case produces the Word guide with everything in section 3.
-- [ ] Spot-check: 5 random stops and both events are real, open/running on the planned
-      day, and placed at a sensible time.
-- [ ] Every day has a photo; the cover has a hero photo.
-- [ ] A second request (another city, another week) also produces a full guide.
-- [ ] The guide reads as finished work, with no debug text.
+- [ ] One uninterrupted Dify run of the final demo draft produces the Word guide with everything in section 3. The native demo guide currently passes the programmed checks after individual-node repair using captured search responses.
+- [x] Spot-check: five stops and both events agree with the captured source pages' opening or event information and the planned dates and times.
+- [x] Every day has a photo; the cover has a hero photo. The native demo Word file contains eight embedded images.
+- [x] A second request (Macau only, December 19–21) produces a full guide through native individual-node testing using retained search results.
+- [x] The guides contain the itinerary, practical information and clickable sources without the workflow's debug report.

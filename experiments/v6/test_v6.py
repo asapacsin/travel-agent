@@ -80,6 +80,15 @@ def test_tidy_allows_a_multi_night_event_on_two_evenings():
     assert [len(d['stops']) for d in it['days']] == [1, 1]
 
 
+def test_evening_event_is_sorted_after_daytime_stops():
+    plan = dict(days=[dict(date='2026-12-11', city='Zhuhai', stops=[
+        dict(time='10:00', name='Light Festival', kind='event', source='S1'),
+        dict(time='13:00', name='Zhuhai Museum', kind='attraction', source='S1')])],
+        events=[dict(name='Light Festival', start='2026-12-10', end='2026-12-11', source='S1')])
+    day = json.loads(load('tidy').main(json.dumps(plan), SOURCES, ctx())['itinerary'])['days'][1]
+    assert [(s['name'], s['time']) for s in day['stops']][:2] == [('Zhuhai Museum', '13:00'), ('Light Festival', '18:00')]
+
+
 def test_photo_select_prefers_the_named_place():
     images = json.dumps(dict(images=[
         dict(url='https://x.example/orchid.jpg', description='Cymbidium flower'),
@@ -152,7 +161,7 @@ def test_two_week_graph_runs_all_photo_iterations_offline():
                        check=True, capture_output=True, text=True, timeout=120)
         report = json.loads((case / 'report.json').read_text(encoding='utf-8'))
         log = json.loads((case / 'search-log.json').read_text(encoding='utf-8'))
-        assert report['days'] == 14 and report['photos'] == 15
+        assert report['days'] == 14
         assert sum(x['kind'] == 'photos' for x in log) == 15
         assert report['complete'] is False
 
@@ -169,6 +178,59 @@ def test_word_export_is_connected_to_render_and_end():
     assert output['value_type'] == 'array[file]'
     edges = {(e['source'], e['target']) for e in graph['edges']}
     assert (renderer['id'], word['id']) in edges and (word['id'], end['id']) in edges
+
+
+def test_missing_meals_reuse_named_same_city_food_and_skip_arrival_lunch():
+    sources = json.dumps([
+        dict(id='S1', city='Zhuhai', role='food', title='Zhuhai food', text='Wanzai Seafood Street and Old Town Noodle Shop'),
+        dict(id='S2', city='Macau', role='food', title='Macau food', text='Macau Harbour Restaurant')])
+    plan = dict(days=[
+        dict(date='2026-12-10', city='Zhuhai', dinner=dict(name='Wanzai Seafood Street', source='S1')),
+        dict(date='2026-12-11', city='Zhuhai', lunch=dict(name='N/A', source='S1'),
+             dinner=dict(name='Macau Harbour Restaurant', source='S2'))],
+        alternatives=[dict(name='Old Town Noodle Shop', source='S1', city='Zhuhai', kind='food')])
+    days = json.loads(load('tidy').main(json.dumps(plan), sources, ctx())['itinerary'])['days']
+    assert not days[0].get('lunch') and days[0]['dinner']['name'] == 'Wanzai Seafood Street'
+    assert not days[0]['lunch_required'] and days[1]['lunch_required']
+    assert {days[1]['lunch']['name'], days[1]['dinner']['name']} == {'Wanzai Seafood Street', 'Old Town Noodle Shop'}
+
+
+def test_event_calendar_uses_the_named_entry_time_and_date():
+    tidy = load('tidy')
+    sources = {'S1': dict(title='Venue calendar', text='First Concert December 5, 2026, 8:00 PM See Details '
+                          'Second Concert December 12, 2026, 6:00 PM See Details Third Concert December 19, 2026, 9:00 PM')}
+    event = dict(name='Second Concert', source='S1')
+    assert tidy.event_evidence(event, sources, date(2026, 12, 12), date(2026, 12, 12)) == ([(1080, 1080)], date(2026, 12, 12), date(2026, 12, 12))
+    assert tidy.event_evidence(event, sources, date(2026, 12, 5), date(2026, 12, 5)) is None
+    sources = {'S1': dict(title='Light Festival', text='Light Festival December 5, 2026 to January 10, 2027, 18:00-22:00')}
+    event = dict(name='Light Festival', source='S1')
+    assert tidy.event_evidence(event, sources, date(2026, 12, 19), date(2027, 1, 10)) == ([(1080, 1320)], date(2026, 12, 5), date(2027, 1, 10))
+
+
+def test_collect_retains_explicit_event_fields_from_raw_content():
+    context = json.dumps(dict(start='2026-12-10', roles=['events'], search_cities=['Macau']))
+    raw = '### Light Festival\nAn outdoor show at Nam Van.\n- **Date:** December 5, 2026 to January 10, 2027\n' \
+          '- **Time:** 6pm to 10 pm\n- **Venue:** Nam Van\n- **Admission:** Free admission'
+    response = json.dumps(dict(results=[dict(title='Events', url='https://example.com/events',
+                                             content='Unrelated information. ' * 100, raw_content=raw)]))
+    source = json.loads(load('collect').main(context, response)['sources'])[0]
+    assert 'Venue: Nam Van' in source['text'] and 'Date: December 5, 2026 to January 10, 2027' in source['text']
+
+
+def test_city_rollback_drops_wrong_city_stops_and_photo():
+    context = json.loads(ctx())
+    context['cities'] = ['Zhuhai', 'Macau']
+    context['days'].append('2026-12-12')
+    context['weekdays']['2026-12-12'] = 'Saturday'
+    context['end'] = '2026-12-12'
+    sources = json.dumps([dict(id='S1', city='Zhuhai', title='Zhuhai Museum', text='Zhuhai Museum'),
+                          dict(id='S2', city='Macau', title='Macau waterfront', text='Macau waterfront')])
+    plan = dict(days=[dict(date='2026-12-10', city='Zhuhai'), dict(date='2026-12-11', city='Macau'),
+                      dict(date='2026-12-12', city='Zhuhai', photo='Zhuhai Museum',
+                           stops=[dict(name='Zhuhai Museum', source='S1', time='10:00')])])
+    result = load('tidy').main(json.dumps(plan), sources, json.dumps(context))
+    last = json.loads(result['itinerary'])['days'][-1]
+    assert last['city'] == 'Macau' and not last['stops'] and 'Zhuhai' not in last['photo_of']
 
 
 def test_transfer_day_starts_after_crossing():

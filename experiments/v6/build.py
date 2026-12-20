@@ -39,11 +39,14 @@ Return JSON only, in exactly this shape:
 
 Planning rules:
 - One entry in "days" for every trip date, every day filled: 3-4 stops on full days. On the first day only plan from the given arrival time (often just one relaxed evening stop or dinner).
-- Two cities: one contiguous block per city with a single city switch; put a dated event's city on the days it runs.
-- "events": only events whose source gives dates overlapping the trip. Schedule each event as a stop (kind "event", same name) on a day it runs, in its city.
+- Two cities: choose one transfer date before writing the daily plan. Stay in the first city until that date, then stay in the second city for EVERY remaining day. Never return to the first city, even on the last day. Match the transfer date to dated events and leave the transfer morning free.
+- "events": write the event's actual complete start and end dates as published, even if it begins before or ends after the trip. Do not shorten the dates to fit the itinerary. Pick at least two distinct events with a specific date, time, venue and admission evidence from a page naming the event (official venue or organiser listings preferred). Schedule each as a stop (kind "event", same name) on its actual day and in its city. Do not schedule events with unspecified hours or trade-only sessions.
+- For every event, copy a specific venue or named festival zone exactly as written in that event's cited source. Prefer the official organiser's information when available. Include source-supported admission information; if it is unavailable, say 'Check with the organiser'.
 - Sensible times: light festivals, night views, night markets and seafood dinners in the evening (after 18:30); museums, temples and parks in the daytime; nothing before 08:30; leave time for lunch (12:00-13:30) and travel between stops. Avoid a museum's stated closing day.
+- Every full day needs both lunch and dinner, even on festival and transfer days. A late-arrival day needs dinner only. Name real restaurants or food streets using the exact wording and source ID of the food page; choose a place in the day's city and near the planned sights. Never use 'N/A', 'local eateries', or unnamed festival stalls as a meal. Repeat a good food district if necessary.
 - Mix famous sights with local food streets and waterfront walks; match the traveller's interests.
-- Give 6-10 extra "alternatives" in both cities, and 4-5 "tips" (border crossing, transport, money, weather, etiquette) when sources support them.
+- Each day's photo must name a specific real stop in that day's city, and the stop names should be the exact place names, without prefixes such as 'Visit' or 'Lunch at'.
+- Give 6-10 extra "alternatives" in both cities, including at least two sourced food options per city, and 4-5 "tips" (border crossing if relevant, transport, money, weather, etiquette). Cite the individual page that actually supports each tip.
 JSON only.'''
 
 USER = '''Trip: {{#%s.context#}}
@@ -133,6 +136,10 @@ def build():
     tpl = yaml.safe_load(TEMPLATE.read_text(encoding='utf-8'))
     tnodes = {n['id']: n for n in tpl['workflow']['graph']['nodes']}
     app = copy.deepcopy({k: v for k, v in tpl.items() if k != 'workflow'})
+    for dependency in app.get('dependencies', []):
+        identifier = dependency['value'].get('marketplace_plugin_unique_identifier', '')
+        if identifier.startswith('langgenius/openai:'):
+            dependency['value']['marketplace_plugin_unique_identifier'] = 'langgenius/openai:1.3.0@0104077dc29a3f6547dd53763c7817da71fcafda6f8ae2b5b404fbf21f7a2792'
     app['app'].update(name='Trip Planner · showcase guide (v6)', icon='🧳',
                       description='Searches events, sights and food for one or two cities, plans every day with one model call, '
                                   'fixes timings in code, adds checked photos and exports a polished Word guide.')

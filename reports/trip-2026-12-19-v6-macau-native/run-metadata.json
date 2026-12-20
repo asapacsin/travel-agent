@@ -1,0 +1,14 @@
+{
+  "approach": "Native Dify node tests using cached live text results",
+  "text_search_calls": 0,
+  "photo_search_calls": 1,
+  "model": "gpt-4o-mini",
+  "word_export": "Dify md_exporter",
+  "document": {
+    "images": 4,
+    "tables": 1,
+    "links": 10,
+    "bytes": 1372754
+  },
+  "complete": true
+}

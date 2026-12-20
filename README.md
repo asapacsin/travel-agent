@@ -1,6 +1,10 @@
 # Visual Trip Planner — development checkpoint
 
-**Current: v6 showcase workflow (SPEC v2.0).** Import [`trip-planner-v6.yml`](trip-planner-v6.yml) into Dify, enter `TAVILY_API_KEY` (and optionally a `PHOTO_CHECK_USER_AGENT` with your contact URL), and run. Every node ran locally in the pinned Dify graph engine on the Dec 10–16 Zhuhai/Macau request: 7 days, 22 stops, 2 real events, 8/8 checked photos ([guide](reports/trip-2026-12-10-v6/guide.md), [Word file](reports/trip-2026-12-10-v6/Zhuhai-Macau-Trip-Guide-10-16-Dec-2026.docx)). Not yet run on Dify itself or with gpt-4o-mini.
+**Current: v6 showcase workflow (SPEC v2.0).** Import [`trip-planner-v6.yml`](trip-planner-v6.yml) into Dify, enter `TAVILY_API_KEY` (and optionally a `PHOTO_CHECK_USER_AGENT` with your contact URL), and run. The workflow supports up to fourteen days and uses GPT-4o-mini, Tavily, checked daily photos and the Word exporter.
+
+The Dec 10–16 Zhuhai/Macau demo produced a complete [native Dify Word guide](reports/trip-2026-12-10-v6-native/Zhuhai-Macau-Trip-Guide-10-16-Dec-2026.docx) with 7 days, 23 stops, 2 scheduled events, 8 embedded photos, a daily overview table and 17 clickable sources. Its [quality report](reports/trip-2026-12-10-v6-native/report.json) passes all nine programmed checks. The first live end-to-end run returned a partial result; the guide was completed by retesting the changed nodes individually with the captured live search responses and four additional photo searches. The final draft is installed and passes Dify DSL validation. A fresh full run of that exact final draft has not been repeated.
+
+A second [Macau-only Word guide for Dec 19–21](reports/trip-2026-12-19-v6-macau-native/Macau-Trip-Guide-19-21-Dec-2026.docx) passed all nine checks with three days, nine stops, two scheduled events and four embedded photos. Native node tests reused the captured text search data and required one new image search.
 
 - [`SPEC.md`](SPEC.md): showcase spec (v2.0): what the finished trip guide must look like and the simple workflow that makes it. The earlier detailed spec is in [`docs/SPEC-1.2-archive.md`](docs/SPEC-1.2-archive.md).
 - [`PROGRESS.md`](PROGRESS.md): observed results, limitations, unfinished work, and resume instructions.
@@ -22,4 +26,4 @@ On Windows with Python 3.12 or 3.13:
 
 This installs the pinned Graphon source and runs the root V5.1 suite. It does not validate the experimental V5.2 paths or prove a complete travel plan. For native deployment, privately configure Tavily and an OpenAI model provider in Dify; no credentials are included here.
 
-No live OpenAI call or full native Dify run has been verified. See the status tables in the spec before making any readiness claim.
+Native GPT-4o-mini execution, Tavily searches, photo checks, the iteration graph and the Word plugin have been exercised on Dify. See [`PROGRESS.md`](PROGRESS.md) for the validation boundaries and results.

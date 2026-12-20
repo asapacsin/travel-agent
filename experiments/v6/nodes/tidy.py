@@ -33,6 +33,59 @@ def supported(item, src):
     return bool(w) and sum(x in text for x in w) / len(w) >= 0.6
 
 
+def exact_text(value, source):
+    value = str(value or '').strip().lower().replace('’', "'")
+    text = (source.get('title', '') + ' ' + source.get('text', '')).lower().replace('’', "'")
+    return bool(value) and value in text
+
+
+def named_source(item, city, src, role=None):
+    name = str(item.get('name') or '').strip()
+    if len(name) < 4 or name.lower() in ('n/a', 'local eateries', 'local food', 'none'):
+        return None
+    preferred = str(item.get('source') or '').strip()
+    candidates = sorted(src.values(), key=lambda s: (s['id'] != preferred, s.get('role') != role))
+    for source in candidates:
+        if source.get('city') and source['city'] != city:
+            continue
+        if role and source.get('role') != role:
+            continue
+        if exact_text(name, source):
+            return source['id']
+    return None
+
+
+def repair_meal(meal, city, src):
+    if not isinstance(meal, dict):
+        return None
+    sid = named_source(meal, city, src, 'food')
+    if sid:
+        meal = dict(meal, source=sid)
+    return meal if valid_meal(meal, city, src) else None
+
+
+def meal_appropriate(meal, key):
+    if not meal:
+        return False
+    name = meal['name']
+    if key == 'lunch':
+        return not NIGHT.search(name)
+    return (not re.search(r'bakery|dessert|egg tarts?|ice cream|pastry', name + ' ' + str(meal.get('note', '')), re.I)
+            and (not re.search(r'\bmarket\b', name, re.I) or bool(NIGHT.search(name)) or 'food' in name.lower()))
+
+
+def valid_meal(meal, city, src):
+    if not isinstance(meal, dict):
+        return False
+    source = src.get(str(meal.get('source', '')).strip(), {})
+    if not exact_text(meal.get('name'), source):
+        return False
+    # Use the search's city metadata if available. Older recordings have source titles instead.
+    if source.get('city') and source['city'].lower() != city.lower():
+        return False
+    return source.get('role') == 'food' or exact_text(city, source)
+
+
 def parse(text):
     text = str(text or '').strip()
     m = re.search(r'\{.*\}', text, re.S)
@@ -49,6 +102,10 @@ CN_DAYS = {'一': 0, '二': 1, '三': 2, '四': 3, '五': 4, '六': 5, '日': 6,
 def date_set(phrase):
     """Accept only explicit, supported date expressions. Never infer a year."""
     phrase = phrase.replace('–', '-').replace('—', '-').replace('至', ' to ')
+    abbreviations = dict(Jan='January', Feb='February', Mar='March', Apr='April', Jun='June', Jul='July',
+                         Aug='August', Sep='September', Sept='September', Oct='October', Nov='November', Dec='December')
+    for short, full in abbreviations.items():
+        phrase = re.sub(r'\b' + short + r'\.?\b', full, phrase, flags=re.I)
     found = []
     range_detected = False
     # Explicit Chinese ranges may omit the repeated month/year on the end day.
@@ -195,20 +252,42 @@ def passage(item, src):
 def event_evidence(event, src, start, end):
     source = src.get(str(event.get('source', '')).strip(), {})
     text = source.get('title', '') + ' ' + source.get('text', '')
-    try:
-        dates = date_set(text)
-        ranges = time_ranges(passage(event, src)) or time_ranges(text)
-    except (ValueError, OverflowError):
+    name = str(event.get('name') or '').strip()
+    if not name or end < start:
         return None
-    if start not in dates or end not in dates or end < start:
-        return None
-    if not ranges:
-        single = re.search(r'\b(\d{1,2})(?::([0-5]\d))?\s*(am|pm)\b', text, re.I)
+    # Calendar pages list many unrelated events. Use the named entry and its adjacent dates/times.
+    sections = re.split(r'\[\.\.\.\]|See Details|\s;\s', text, flags=re.I)
+    candidates = []
+    for section in sections:
+        for match in re.finditer(re.escape(name), section, re.I):
+            prefix = section[:match.start()]
+            date_prefix = re.search(r'(20\d{2}-\d{1,2}-\d{1,2}(?:\s+to\s+20\d{2}-\d{1,2}-\d{1,2})?)\s*$', prefix)
+            tail = section[match.start():match.end() + 240]
+            tail = re.split(r'(?i)\bwhat events\b|\s-\s|\[\\\[Source', tail, maxsplit=1)[0]
+            candidates.append((date_prefix.group(1) + ' ' if date_prefix else '') + tail)
+        if (len(section) <= 350 or ('Date:' in section and 'Time:' in section and len(section) <= 700)) and re.search(re.escape(name), section, re.I):
+            candidates.append(section)
+    for section in candidates:
+        try:
+            dates = date_set(section)
+        except (ValueError, OverflowError):
+            continue
+        if start not in dates or end not in dates:
+            continue
+        actual_start, actual_end = min(dates), max(dates)
+        if len(dates) != (actual_end - actual_start).days + 1:
+            if start != end:
+                continue
+            actual_start = actual_end = start
+        ranges = time_ranges(section)
+        if ranges:
+            return ranges, actual_start, actual_end
+        single = re.search(r'\b(\d{1,2})(?::([0-5]\d))?\s*(am|pm)\b', section, re.I)
         if single and 1 <= int(single.group(1)) <= 12:
             hour = int(single.group(1)) % 12 + (12 if single.group(3).lower() == 'pm' else 0)
             start_time = hour * 60 + int(single.group(2) or 0)
-            ranges = [(start_time, start_time)]
-    return ranges
+            return [(start_time, start_time)], actual_start, actual_end
+    return None
 
 
 def main(plan: str, sources: str, context: str) -> dict:
@@ -219,6 +298,24 @@ def main(plan: str, sources: str, context: str) -> dict:
     cities = ctx['cities']
     first_free = mins(ctx.get('first_day_available_from')) or 9 * 60
     fixes, dropped = [], []
+    plan_days = {d.get('date'): d for d in data.get('days', []) or [] if isinstance(d, dict)}
+    alternatives = [a for a in data.get('alternatives', []) or [] if isinstance(a, dict)]
+    meal_options = {city: {} for city in cities}
+    for pd in plan_days.values():
+        city = pd.get('city')
+        if city not in meal_options:
+            continue
+        for meal in (pd.get('lunch'), pd.get('dinner')):
+            meal = repair_meal(meal, city, src)
+            if meal:
+                meal_options[city][meal['name'].lower()] = meal
+    for a in alternatives:
+        city = a.get('city')
+        if a.get('kind') == 'food' and city in meal_options:
+            meal = repair_meal(a, city, src)
+            if meal:
+                meal_options[city].setdefault(meal['name'].lower(), dict(name=meal['name'], note='', source=meal['source']))
+    meal_usage = {}
 
     # Events: real (cited) and running during the trip.
     events = []
@@ -227,15 +324,24 @@ def main(plan: str, sources: str, context: str) -> dict:
             a, b = date.fromisoformat(e.get('start', '')), date.fromisoformat(e.get('end') or e.get('start', ''))
         except (TypeError, ValueError):
             dropped.append(f"event {e.get('name')}: no usable dates"); continue
-        if not supported(e, src):
-            dropped.append(f"event {e.get('name')}: not named by its cited source"); continue
         if b.isoformat() < days[0] or a.isoformat() > days[-1]:
             dropped.append(f"event {e.get('name')}: not running during the trip"); continue
-        ranges = event_evidence(e, src, a, b)
-        if ranges is None:
+        evidence = event_evidence(e, src, a, b) if supported(e, src) else None
+        if not evidence:
+            for s in src.values():
+                if s.get('role') != 'events' or s.get('city') not in (None, '', e.get('city')) or not exact_text(e.get('name'), s):
+                    continue
+                candidate = dict(e, source=s['id'])
+                evidence = event_evidence(candidate, src, a, b)
+                if evidence:
+                    e = candidate
+                    fixes.append(f"event {e['name']}: found date and time in {s['id']}")
+                    break
+        if evidence is None:
             dropped.append(f"event {e.get('name')}: dates not supported by the cited passage")
             continue
-        e['start'], e['end'] = a.isoformat(), b.isoformat()
+        ranges, actual_start, actual_end = evidence
+        e['start'], e['end'] = actual_start.isoformat(), actual_end.isoformat()
         e['time'] = ''
         if ranges:
             start_time, end_time = ranges[0]
@@ -245,14 +351,38 @@ def main(plan: str, sources: str, context: str) -> dict:
         source_text = (source['title'] + ' ' + source['text']).lower()
         if str(e.get('place') or '').lower() not in source_text:
             e['place'] = ''
+        if not e.get('place'):
+            for pd in plan_days.values():
+                venue = next((s.get('place') for s in pd.get('stops', []) or []
+                              if isinstance(s, dict) and str(s.get('name', '')).lower() == str(e['name']).lower()
+                              and exact_text(s.get('place'), source)), '')
+                if venue:
+                    e['place'] = venue
+                    break
+        if not e.get('place'):
+            for section in source['text'].split(' [...] '):
+                if not exact_text(e['name'], {'text': section}):
+                    continue
+                match = re.search(r'\b(?:Venue|Location):\s*(.+?)(?=\s+(?:Admission|Time|Date|Tickets?):|$)', section, re.I)
+                if match and not re.search(r'website|organiser|check|refer', match.group(1), re.I):
+                    e['place'] = match.group(1).strip()
+                    break
+                district = re.search(r'\bin\s+([A-Z][\w .’\'-]{2,45}?(?:District|Square|Park|Theatre|Center|Centre))\b', section)
+                if district:
+                    e['place'] = district.group(1)
+                    break
         if not e.get('tickets') or str(e['tickets']).lower() not in source_text:
             e['tickets'] = 'Check with the organiser'
+            for section in source['text'].split(' [...] '):
+                if exact_text(e['name'], {'text': section}):
+                    admission = re.search(r'\b(?:Admission|Tickets?):\s*(.+?)(?=\s+(?:Venue|Time|Date):|$)', section, re.I)
+                    if admission:
+                        e['tickets'] = admission.group(1).strip()
+                        break
         events.append(e)
     by_event = {str(e['name']).lower(): e for e in events}
 
     used, out_days = set(), []
-    plan_days = {d.get('date'): d for d in data.get('days', []) or [] if isinstance(d, dict)}
-    alternatives = [a for a in data.get('alternatives', []) or [] if isinstance(a, dict)]
     switched = False
     previous_city = cities[0]
     for i, d in enumerate(days):
@@ -273,6 +403,8 @@ def main(plan: str, sources: str, context: str) -> dict:
             if not isinstance(s, dict):
                 continue
             name = str(s.get('name', '')).strip()
+            name = re.sub(r'^(?:Visit|Explore|Lunch at|Dinner at|Stroll along|Last-minute Shopping at|Shopping at)\s+', '', name, flags=re.I)
+            s = dict(s, name=name)
             key = name.lower()
             # A multi-night event (a light festival) may be visited on several evenings; places only once.
             if key in by_event:
@@ -281,8 +413,17 @@ def main(plan: str, sources: str, context: str) -> dict:
                 if name:
                     dropped.append(f'{d} {name}: already in the plan')
                 continue
-            if not supported(s, src):
-                dropped.append(f'{d} {name}: not named by its cited source'); continue
+            source = src.get(str(s.get('source', '')).strip(), {})
+            if not supported(s, src) or source.get('city') not in (None, '', city):
+                sid = named_source(s, city, src)
+                if not sid:
+                    dropped.append(f'{d} {name}: no supporting source for the planned city'); continue
+                s['source'] = sid
+            source_city = src[str(s['source']).strip()].get('city')
+            if source_city and source_city != city:
+                dropped.append(f'{d} {name}: source belongs to a different city'); continue
+            if pd.get('city') in cities and pd['city'] != city and not source_city:
+                dropped.append(f'{d} {name}: planned in the other city'); continue
             if date.fromisoformat(d).weekday() in closed_weekdays(passage(s, src)):
                 dropped.append(f'{d} {name}: source states it is closed')
                 continue
@@ -294,6 +435,8 @@ def main(plan: str, sources: str, context: str) -> dict:
                     dropped.append(f'{d} {name}: event not running that day'); continue
                 if not ev.get('window'):
                     dropped.append(f'{d} {name}: event time not supported'); continue
+                s['source'] = ev['source']
+                s['place'] = ev.get('place') or s.get('place', '')
             stops.append(dict(s, name=name, kind='event' if ev else s.get('kind') or 'attraction'))
             used.add(key)
         # Fill thin days from the model's alternatives in the same city.
@@ -303,9 +446,39 @@ def main(plan: str, sources: str, context: str) -> dict:
                 break
             key = str(a.get('name', '')).strip().lower()
             closed = date.fromisoformat(d).weekday() in closed_weekdays(passage(a, src))
-            if key and key not in used and a.get('city', city) == city and supported(a, src) and not closed and a.get('kind') != 'event':
+            if key and key not in used and a.get('city', city) == city and supported(a, src) and not closed and a.get('kind') != 'event' and src[str(a['source']).strip()].get('city') in (None, '', city):
                 stops.append(dict(a, time='')); used.add(key)
                 fixes.append(f"{d}: added {a.get('name')} from alternatives")
+        for meal in meal_options[city].values():
+            if len(stops) >= target:
+                break
+            key = meal['name'].lower()
+            if key not in used and not any(key == s['name'].lower() for s in stops):
+                stops.append(dict(name=meal['name'], place=meal['name'], kind='food', time='', source=meal['source'],
+                                  description=meal.get('note') or f"Explore the local food options at {meal['name']}."))
+                used.add(key)
+                fixes.append(f"{d}: added {meal['name']} from sourced food options")
+        # A small search result set can exhaust unique choices. A named, sourced area can be revisited.
+        revisits = list(pd.get('stops', []) or []) if pd.get('city') == city else []
+        revisits += [a for a in alternatives if a.get('city') == city]
+        revisits += [dict(name=m['name'], place=m['name'], source=m['source'], kind='food',
+                          description=m.get('note') or f"Explore food at {m['name']}.") for m in meal_options[city].values()]
+        for a in revisits:
+            if len(stops) >= target:
+                break
+            if not isinstance(a, dict) or a.get('kind') == 'event':
+                continue
+            name = re.sub(r'^(?:Visit|Explore|Lunch at|Dinner at|Stroll along|Last-minute Shopping at|Shopping at)\s+', '', str(a.get('name') or ''), flags=re.I)
+            item = dict(a, name=name)
+            sid = named_source(item, city, src)
+            if not sid or any(name.lower() == s['name'].lower() for s in stops):
+                continue
+            item['source'] = sid
+            if date.fromisoformat(d).weekday() in closed_weekdays(passage(item, src)):
+                continue
+            item['time'] = ''
+            stops.append(item)
+            fixes.append(f"{d}: revisiting {name} from sourced options")
         # Times: night things in the evening, day places in the day, nothing before 08:30 or before arrival.
         free_day = [9 * 60 + 30, 13 * 60 + 30, 15 * 60 + 30, 10 * 60 + 30]
         for s in stops:
@@ -323,6 +496,8 @@ def main(plan: str, sources: str, context: str) -> dict:
                 new = 19 * 60 + 30
             elif day_only and (t >= 17 * 60 + 30 or t < 9 * 60):
                 new = None
+            elif s.get('kind') == 'food' and re.search(r'bakery|dessert', s['name'], re.I) and t >= 18 * 60:
+                new = 10 * 60 + 30
             elif t < 8 * 60 + 30:
                 new = 9 * 60
             if new is None:
@@ -331,6 +506,10 @@ def main(plan: str, sources: str, context: str) -> dict:
                 new = 12 * 60 + 30
             if i == 0 and new < first_free:
                 new = max(first_free, 19 * 60 if night else first_free)
+            if is_event:
+                window = by_event[s['name'].lower()].get('window')
+                if window:
+                    new = window[0] if new > window[1] else max(new, window[0])
             if new != t:
                 fixes.append(f"{d} {s['name']}: {s.get('time') or 'no time'} -> {hhmm(new)}")
             s['time'] = hhmm(new)
@@ -350,29 +529,79 @@ def main(plan: str, sources: str, context: str) -> dict:
             s['time'] = hhmm(t)
             scheduled.append(s)
         stops = scheduled
+        for s in stops:
+            if len(str(s.get('description') or '').split()) < 8:
+                if s.get('kind') == 'food':
+                    s['description'] = f"Sample the local food at {s['name']}. Take time to look through the dishes before choosing something to try."
+                else:
+                    s['description'] = f"Spend part of the day at {s['name']}. Take a relaxed look around before continuing to the next stop."
         if i == 0:
             late = [s for s in stops if mins(s['time']) >= first_free]
             for s in stops:
                 if s not in late:
                     dropped.append(f"{d} {s['name']}: before arrival")
             stops = late
-        meals = {k: pd.get(k) for k in ('lunch', 'dinner') if isinstance(pd.get(k), dict) and supported(pd.get(k), src)}
-        out_days.append(dict(date=d, weekday=ctx['weekdays'][d], city=city, theme=str(pd.get('theme') or f'{city} highlights'),
-                             transfer=transfer, stops=stops, photo=str(pd.get('photo') or ''), **meals))
+        meals = {}
+        for key in ('lunch', 'dinner'):
+            if key == 'lunch' and i == 0 and first_free >= 14 * 60:
+                continue
+            meal = repair_meal(pd.get(key), city, src)
+            if not meal_appropriate(meal, key):
+                choices = [m for m in meal_options[city].values()
+                           if meal_appropriate(m, key) and m['name'].lower() not in {x['name'].lower() for x in meals.values()}]
+                if not choices and meal:
+                    choices = [meal]
+                if not choices:
+                    continue
+                meal = min(choices, key=lambda m: meal_usage.get((city, m['name'].lower()), 0))
+                fixes.append(f"{d}: suggested {meal['name']} for {key} from another sourced meal option")
+            meals[key] = meal
+            meal_key = (city, meal['name'].lower())
+            meal_usage[meal_key] = meal_usage.get(meal_key, 0) + 1
+        planned_events = [s for s in pd.get('stops', []) or [] if isinstance(s, dict) and s.get('kind') == 'event']
+        theme = str(pd.get('theme') or f'{city} highlights')
+        if planned_events and not any(s.get('kind') == 'event' for s in stops):
+            theme = ' · '.join(s['name'] for s in stops[:2]) or f'{city} highlights'
+        out_days.append(dict(date=d, weekday=ctx['weekdays'][d], city=city, theme=theme,
+                             transfer=transfer, late_arrival=i == 0 and first_free >= 16 * 60,
+                             lunch_required=i != 0 or first_free < 14 * 60,
+                             stops=stops, photo=str(pd.get('photo') or ''), **meals))
 
     tips = [t for t in data.get('tips', []) or [] if isinstance(t, dict) and t.get('text')][:6]
+    for tip in tips:
+        if re.search(r'border|visa|passport', str(tip.get('title')), re.I):
+            tip['text'] = 'Allow time for passport control and have your travel documents ready. Check the official entry requirements for your nationality before crossing.'
+    scheduled_names = {s['name'].lower() for d in out_days for s in d['stops'] if s.get('kind') == 'event'}
+    accepted_events = [e for e in events if e['name'].lower() in scheduled_names]
+    planned_names = {str(e.get('name', '')).lower() for e in data.get('events', []) or [] if isinstance(e, dict)}
+    summary = str(data.get('summary') or '')
+    if not summary or planned_names != scheduled_names or any('event not in the verified events list' in reason for reason in dropped):
+        highlights = [next((s['name'] for d in out_days if d['city'] == city for s in d['stops'] if s.get('kind') == 'attraction'), '') for city in cities]
+        highlights = [name for name in highlights if name]
+        summary = f"Spend {len(days)} {'day' if len(days) == 1 else 'days'} exploring {' and '.join(cities)} at a comfortable pace. "
+        summary += f"Highlights include {' and '.join(highlights)}, with time for the local food scene and neighbourhood walks. " if highlights else 'Take time to enjoy the planned sights and local food. '
+        summary += f"The itinerary includes {' and '.join(e['name'] for e in accepted_events)} during the trip." if accepted_events else 'Use the daily guide to make the most of each visit.'
     itinerary = dict(title=str(data.get('title') or f"{' & '.join(cities)} in {len(days)} days"),
-                     summary=str(data.get('summary') or ''), cities=cities, start=days[0], end=days[-1],
-                     days=out_days, events=events, tips=tips)
+                     summary=summary, cities=cities, start=days[0], end=days[-1],
+                     days=out_days, events=accepted_events, tips=tips)
 
     # Image searches: a hero image, then each day's headline stop.
     queries = [str(data.get('hero_query') or f'{cities[0]} skyline landmark')]
     for d in out_days:
         # Photograph the day's most picture-friendly sight: an outdoor landmark before a museum or market.
-        sights = [s for s in d['stops'] if s.get('kind') != 'event']
+        night_events = [s for s in d['stops'] if s.get('kind') == 'event' and NIGHT.search(s['name'])]
+        sights = night_events or [s for s in d['stops'] if s.get('kind') == 'attraction'] or [s for s in d['stops'] if s.get('kind') == 'event'] or d['stops']
         head = next((s for s in sights if not re.search(r'museum|market|street|restaurant', s['name'], re.I)),
                     sights[0] if sights else (d['stops'][0] if d['stops'] else None))
-        name = str(d.get('photo') or '').strip() or (head['name'] if head else f"{d['city']} landmark")
+        proposed = str(d.get('photo') or '').strip()
+        # The model may have proposed a photo for a stop discarded during schedule repair.
+        name = proposed if proposed and any(proposed.lower() in (s['name'] + ' ' + str(s.get('place', ''))).lower() for s in d['stops']) else ''
+        if not name:
+            name = str(head.get('place') or head['name']) if head else f"{d['city']} landmark"
+            if head and head.get('kind') == 'event':
+                name = head['name'] + ' ' + name
+        if name.lower() == d['city'].lower() and head:
+            name = head['name']
         d['photo_of'] = name
         queries.append(name if d['city'].lower() in name.lower() else f"{name} {d['city']}")
     jobs = [json.dumps(dict(query=q, search_depth='basic', max_results=3, include_images=True,

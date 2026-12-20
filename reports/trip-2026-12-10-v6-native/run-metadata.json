@@ -1,0 +1,17 @@
+{
+  "approach": "Dify node-by-node repair using captured live search and model results",
+  "original_run": "f9828887-7003-44b8-a3fb-c546be5e24f6",
+  "original_run_status": "partial-succeeded",
+  "text_search_calls": 8,
+  "initial_photo_search_calls": 8,
+  "additional_photo_search_calls": 4,
+  "model": "gpt-4o-mini",
+  "word_export": "Dify md_exporter",
+  "document": {
+    "images": 8,
+    "tables": 1,
+    "links": 17,
+    "bytes": 3220620
+  },
+  "final_report_complete": true
+}

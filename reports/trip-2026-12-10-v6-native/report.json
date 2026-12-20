@@ -1,0 +1,139 @@
+{
+  "fixes": [
+    "event Light Up Macao 2026: found date and time in S20",
+    "event Sands China A Cappella Fest 2026: found date and time in S20",
+    "2026-12-12 Ruins of St. Paul's: 09:00 -> 12:30",
+    "2026-12-12 Macau Museum: 11:00 -> 12:30",
+    "2026-12-12: suggested Broadway Food Street for dinner from another sourced meal option",
+    "2026-12-13 Light Up Macao 2026: 10:00 -> 18:00",
+    "2026-12-13 Lord Stow’s Bakery: 18:30 -> 10:30",
+    "2026-12-13: suggested Taipa Village for dinner from another sourced meal option",
+    "2026-12-15 Lin Kai Night Market: 12:30 -> 19:30",
+    "2026-12-15: suggested Lord Stow’s Bakery for lunch from another sourced meal option",
+    "2026-12-16: revisiting Rua do Cunha from sourced options",
+    "2026-12-16: revisiting Taipa Village from sourced options",
+    "2026-12-16: revisiting Broadway Food Street from sourced options",
+    "2026-12-16 Rua do Cunha: no time -> 09:30",
+    "2026-12-16 Taipa Village: no time -> 13:30",
+    "2026-12-16 Broadway Food Street: no time -> 15:30",
+    "2026-12-16: suggested Rua do Cunha for lunch from another sourced meal option",
+    "2026-12-16: suggested Lin Kai Night Market for dinner from another sourced meal option"
+  ],
+  "dropped": [
+    "event Airshow China 2026: dates not supported by the cited passage",
+    "2026-12-11 Airshow China 2026: event not in the verified events list",
+    "2026-12-16 Rua do Cunha: already in the plan"
+  ],
+  "images": [
+    {
+      "backup_description": "The Zhuhai Fisher Girl statue stands gracefully atop a large rock by the water’s edge, her form silhouetted against a vibrant sunset sky with the city skyline glowing softly in the background.",
+      "backup_ok": true,
+      "backup_url": "https://ak-d.tripcdn.com/images/1mi5d12000tzv3shwED1D.jpg?proc=resize%2Fm_z%2Cw_375%2Ch_0%3Bformat%2Ff_webp%2C9C2E",
+      "description": "A tall statue of the Fisher Girl stands on a rocky outcrop surrounded by water, with a group of people walking along a bridge toward it, and a cityscape with mountains in the background under a clear ",
+      "ok": true,
+      "query": "Zhuhai Fisher Girl statue",
+      "slot": 1,
+      "status": 206,
+      "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1a/20/5e/ae/statue-of-fisher-girl.jpg?w=1200&h=-1&s=1"
+    },
+    {
+      "slot": 2,
+      "query": "Shishen Seafood City Zhuhai",
+      "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/19/db/7f/b9/photo0jpg.jpg?w=900&h=500&s=1",
+      "description": "A platter of golden, flaky-topped buns sits alongside a spicy stir-fry dish at Shishen Seafood City in Zhuhai, garnished with fresh parsley and a cherry tomato.",
+      "backup_url": "https://ak-d.tripcdn.com/images/1mi6u224x9begm07xAE91_R_600_400_R5_Q90.jpg?proc=source/trip",
+      "backup_description": "Shishen Seafood City in Zhuhai glows at night with vibrant neon signs displaying its name and seafood motifs, above a rustic stone facade and a display window showcasing roasted meats.",
+      "ok": true,
+      "backup_ok": false,
+      "status": 206
+    },
+    {
+      "slot": 3,
+      "query": "Zhuhai Museum",
+      "url": "https://images.adsttc.com/media/images/5fd7/1421/63c0/170c/7c00/0014/large_jpg/2393_2011xx_05_DSCF_9146.jpg?1607930904",
+      "description": "The Zhuhai Museum stands as a striking modern architectural complex with angular white facades and expansive glass panels, set against a clear sky with a few visitors strolling across its wide plaza.",
+      "backup_url": "https://images.adsttc.com/media/images/5fd7/1319/63c0/1749/6f00/0003/newsletter/2393_2011xx_04_01_ohne_Rand.jpg?1607930639",
+      "backup_description": "The Zhuhai Museum stands as a modern architectural landmark with its distinctive layered, angular facade illuminated against the twilight sky, surrounded by palm trees and a bustling road with distant",
+      "ok": true,
+      "backup_ok": false,
+      "status": 206
+    },
+    {
+      "backup_description": "The ruins of St. Paul's in Macau, featuring the iconic façade with intricate carvings and statues, are crowded with visitors holding umbrellas under a bright blue sky.",
+      "backup_ok": true,
+      "backup_url": "https://images.chinahighlights.com/allpicture/2019/11/6f2719dd5aea4f8699f40a2e_cut_600x550_79_1742307791.jpg",
+      "description": "A historic stone façade with intricate architectural details stands prominently against a partly cloudy sky, with a cobblestone street and a few people walking nearby.",
+      "ok": true,
+      "query": "Ruins of St. Paul's Macau",
+      "slot": 4,
+      "status": 206,
+      "url": "https://owsc.wynnresortsmacau.com/location-heroes/[Mobile]Ruins%20of%20ST.%20Paul's.jpg"
+    },
+    {
+      "slot": 5,
+      "query": "Light Up Macao 2026 Nam Van District Macau",
+      "url": "https://www.gov.mo/en/wp-content/uploads/sites/2/2026/12/p26le8iydy.jpeg",
+      "description": "At the 2026 Light Up Macao event in the Nam Van District, a group of dignitaries stands before a glowing, bottle-shaped light sculpture with the YOHO Treasure Island and Grand Lisboa towers illuminate",
+      "backup_url": "https://www.gov.mo/en/wp-content/uploads/sites/2/2026/11/p26kq2niaf.jpeg",
+      "backup_description": "The poster announces the Macau Cultural Bureau's 2026 event, featuring a vibrant blue design with light beams and text in Chinese and English, highlighting the exhibition dates, venues, and opening ho",
+      "ok": true,
+      "backup_ok": false,
+      "status": 206
+    },
+    {
+      "slot": 6,
+      "query": "Senado Square Macau",
+      "url": "https://live.staticflickr.com/4088/34908084593_8702cb5b84_b.jpg",
+      "description": "Senado Square - Macau — andryn2006, BY-SA 2.0, via Openverse/flickr",
+      "backup_url": "https://live.staticflickr.com/4129/4993291754_08cdf397c6_b.jpg",
+      "backup_description": "Senado Square, Macau — Christopher Chan, BY-NC-ND 2.0, via Openverse/flickr",
+      "ok": true,
+      "backup_ok": false,
+      "status": 200
+    },
+    {
+      "backup_description": "The Museu de Macau stands in warm sunset light, its white facade and arched windows reflected in a wet courtyard, with a large tree and distant hills completing the tranquil view.",
+      "backup_ok": true,
+      "backup_url": "https://owsc.wynnresortsmacau.com/location-heroes/[Mobile]Macau%20Museum.jpg",
+      "description": "The Macao Museum of Art in Macau features a modern stone facade adorned with a massive, vibrant mural, set against a backdrop of city buildings and fronted by a plaza with wavy-patterned paving, manic",
+      "ok": true,
+      "query": "Macao Museum of Art Macau",
+      "slot": 7,
+      "status": 206,
+      "url": "https://www.gov.mo/en/wp-content/uploads/sites/2/2021/09/p21iajuyw9.jpeg"
+    },
+    {
+      "slot": 8,
+      "query": "Rua do Cunha Macau",
+      "url": "https://owsc.wynnresortsmacau.com/location-heroes/[Mobile]Rua%20do%20Cunha.jpg",
+      "description": "Along Rua do Cunha in Macau, a bustling street lined with colorful, mural-adorned buildings and traditional shopfronts draws crowds of pedestrians beneath hanging signs for local businesses like “鉅記” ",
+      "backup_url": "https://c.macaonews.org/uploads/2023/06/gallery003829_04.jpeg",
+      "backup_description": "On Rua do Cunha in Macau, a bustling crowd of pedestrians climbs a steep, sunlit street lined with colorful buildings, ornate green lampposts, and a vibrant mural featuring a cartoon tiger and the wor",
+      "ok": true,
+      "backup_ok": false,
+      "status": 206
+    }
+  ],
+  "search": {
+    "sources": 46,
+    "errors": [],
+    "chars": 58159
+  },
+  "days": 7,
+  "stops": 23,
+  "events": 2,
+  "empty_days": [],
+  "photos": 8,
+  "checks": {
+    "every_day_has_stops": true,
+    "daily_stop_count": true,
+    "photos": true,
+    "two_scheduled_events": true,
+    "event_details": true,
+    "meals": true,
+    "descriptions": true,
+    "summary": true,
+    "practical_tips": true
+  },
+  "complete": true
+}

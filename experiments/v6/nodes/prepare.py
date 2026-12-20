@@ -32,7 +32,7 @@ def resolve_dates(request, start_date, end_date, client_date):
             n = 2
         elif re.search(r'two weeks|2 weeks|fortnight', text):
             n = 14
-        end = start + timedelta(days=max(1, min(n, 14)) - 1)
+        end = start + timedelta(days=max(1, n) - 1)
     if end < start:
         end = start
     if (end - start).days >= 14:
@@ -65,6 +65,9 @@ def main(request: str = '', cities: str = '', start_date: str = '', end_date: st
                     f'{c} {span} festival exhibition programme official schedule']
     queries = queries[:SEARCHES]
     roles = ['events', 'attractions', 'food'] * len(city_list) + ['tips', 'events']
+    search_cities = [c for c in city_list for _ in range(3)] + (['', ''] if len(city_list) == 2 else [city_list[0]] * 5)
+    if len(city_list) == 1:
+        roles += ['attractions', 'attractions', 'events']
     arrival = ''
     if client_time and re.fullmatch(r'\d{1,2}:\d{2}', client_time) and start == today:
         h, m = map(int, client_time.split(':'))
@@ -73,7 +76,7 @@ def main(request: str = '', cities: str = '', start_date: str = '', end_date: st
     context = dict(request=request, cities=city_list, start=days[0], end=days[-1], days=days,
                    weekdays={d: WEEKDAYS[date.fromisoformat(d).weekday()].title() for d in days},
                    interests=interests or 'culture, local food, sights', client_date=today.isoformat(),
-                   first_day_available_from=arrival or '09:00', roles=roles[:SEARCHES])
+                   first_day_available_from=arrival or '09:00', roles=roles[:SEARCHES], search_cities=search_cities)
     out = {'context': json.dumps(context, ensure_ascii=False)}
     for i, q in enumerate(queries, 1):
         out[f'body_{i}'] = json.dumps(dict(query=q, search_depth='advanced', max_results=6, include_raw_content=True,
